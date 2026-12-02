@@ -18,7 +18,7 @@
     $heroBg = $motorcycle->heroBackgroundUrl();
     $hasPromo = $motorcycle->hasPromotion() && $motorcycle->discountAmount() > 0;
     $activePrice = $hasPromo ? $motorcycle->promotionalSalePrice() : (float) $motorcycle->original_price;
-    $monthly = $motorcycle->ijara_enabled && $activePrice > 0 ? (int) (round(($activePrice / 60) / 10) * 10) : null;
+    $monthly = \App\Support\IjaraRates::startingMonthly($motorcycle);
     $engine = $motorcycle->engineCapacity();
     $keyTech = $highlights[1]['value'] ?? ($highlights[0]['value'] ?? 'LITUS Support');
     $blurb = 'Premium build, genuine parts support, and Ijara-ready ownership options across LITUS showrooms in the Maldives.';

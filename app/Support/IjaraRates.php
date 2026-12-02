@@ -57,6 +57,32 @@ class IjaraRates
     }
 
     /**
+     * The "From MVR x/month" figure shown on bike cards and pages: the calculator's monthly lease for
+     * Prime plan, Plan B, 48 months. Same formula as resources/js/home.js (original price, MVR 4,000
+     * discount, 2.5% monthly rate, rounded up). Null when the bike can't be calculated on that setting.
+     */
+    public static function startingMonthly(Motorcycle $motorcycle): ?int
+    {
+        if (! $motorcycle->ijara_enabled || ! in_array('prime', $motorcycle->ijara_plans ?? [], true)) {
+            return null;
+        }
+
+        $down = self::planDown($motorcycle, 'prime', 'b');
+        $price = (float) $motorcycle->original_price;
+
+        if ($down === null || $price <= 0) {
+            return null;
+        }
+
+        $months = 48;
+        $base = $price - 4000;
+        $financed = $base - $down;
+        $payable = ($base + $financed * 0.025 * $months) - $down;
+
+        return $payable > 0 ? (int) ceil(round($payable / $months, 6)) : null;
+    }
+
+    /**
      * Calculator payload: every published model that is on Ijara with its current price (the promotional
      * price while a promotion is active) and, for each plan it is offered on, the down payment.
      *
