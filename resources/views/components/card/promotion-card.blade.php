@@ -3,7 +3,7 @@
 @php
     $hasPromo = $motorcycle->hasPromotion() && $motorcycle->discountAmount() > 0;
     $price = $hasPromo ? $motorcycle->promotionalSalePrice() : (float) $motorcycle->original_price;
-    $monthly = $price > 0 ? (int) (round(($price / 60) / 10) * 10) : null;
+    $monthly = \App\Support\IjaraRates::startingMonthly($motorcycle);
     $validUntil = $motorcycle->activePromotion()?->formattedValidUntil();
     $offerNote = $motorcycle->offerNote();
 @endphp

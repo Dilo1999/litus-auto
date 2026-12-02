@@ -45,9 +45,8 @@ class HomeController extends Controller
                 $activePrice = $hasPromo
                     ? $motorcycle->promotionalSalePrice()
                     : (float) $motorcycle->original_price;
-                $monthly = $activePrice > 0
-                    ? 'MVR ' . number_format((int) (round(($activePrice / 60) / 10) * 10))
-                    : null;
+                $startingMonthly = \App\Support\IjaraRates::startingMonthly($motorcycle);
+                $monthly = $startingMonthly ? 'MVR ' . number_format($startingMonthly) : null;
 
                 return [
                     'model' => $motorcycle->name,
