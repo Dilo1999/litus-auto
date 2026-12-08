@@ -103,13 +103,13 @@
         <div class="pointer-events-none absolute inset-0 opacity-[0.28]"
              style="background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 76px 76px; mask-image: radial-gradient(700px 500px at 30% 30%, #000, transparent 78%);"></div>
 
-        <div class="relative z-[3] litus-container py-[clamp(40px,5vw,72px)] pb-8">
+        <div class="relative z-[3] litus-container py-[clamp(40px,5vw,72px)] pb-[104px]">
             <div class="max-w-[640px]">
                 <span class="mb-[22px] inline-flex w-fit max-w-full items-center gap-2.5 rounded-full border border-white/16 bg-white/[0.08] px-4 py-2 text-[12.5px] font-semibold">
                     <span class="litus-live-dot h-[7px] w-[7px] shrink-0 rounded-full bg-[#3DDC84] shadow-[0_0_0_0_rgba(61,220,132,0.7)]" aria-hidden="true"></span>
                     {{ $campaignCount }} campaign{{ $campaignCount === 1 ? '' : 's' }} running now · Updated {{ now()->format('j M Y') }}
                 </span>
-                <h1 class="font-display text-[clamp(40px,6.2vw,78px)] font-extrabold leading-[1.08] tracking-[-0.035em]">
+                <h1 class="font-display text-[clamp(40px,min(6.2vw,8.5vh),78px)] font-extrabold leading-[1.08] tracking-[-0.035em]">
                     Ride your own.<br>
                     <span class="litus-text-gradient">From MVR 1,340</span><br>
                     a month.
@@ -192,7 +192,9 @@
             {{-- FIND YOUR RIDE — overlapping filter bar (desktop). Lives here (not as a standalone sibling)
                  so its negative margin is always painted by the hero above or this section's own
                  background below - no gap of bare page background in between. --}}
-            <div class="relative z-[6] mb-10 hidden -mt-[150px] min-[961px]:block">
+            {{-- Overlaps the hero by exactly 56px at every width: the section padding (litus-sec) is
+                 cancelled out, and the hero keeps 104px of bottom padding for it. --}}
+            <div class="relative z-[6] mb-10 hidden -mt-[calc(clamp(48px,7.5vw,116px)+56px)] min-[961px]:block">
                 <x-home-quick-find-form variant="bar" :brands="$brands" />
             </div>
         </div>
