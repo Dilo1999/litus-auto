@@ -445,18 +445,41 @@
                             </span>
                         </div>
 
-                        <div class="mb-1.5 mt-2 flex flex-wrap gap-2" data-promo-campaign-chips>
-                            @foreach ($campaignModels as $index => $model)
+                        {{-- Models in this campaign: 3 at a time, slides sideways --}}
+                        <div class="mb-1.5 mt-3 flex max-w-[560px] items-center gap-2" data-promo-chip-slider>
+                            @if ($campaignModelCount > 3)
                                 <button type="button"
-                                        data-promo-campaign-chip="{{ $index }}"
-                                        data-name="{{ $model->name }}"
-                                        data-note="{{ $model->offerNote() }}"
-                                        data-discount="{{ $model->formattedDiscount() }}"
-                                        data-sale="{{ $model->formattedSalePrice() }}"
-                                        class="rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold transition {{ $index === 0 ? 'bg-white text-litus-ink' : 'bg-white/12 text-white/88 hover:bg-white/20' }}">
-                                    {{ $model->name }}
+                                        data-promo-chip-prev
+                                        aria-label="Previous models"
+                                        class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06] text-white transition hover:border-white/50 hover:bg-white/15 disabled:pointer-events-none disabled:opacity-30">
+                                    <x-litus-icon name="arrow-right" class="h-3.5 w-3.5 rotate-180" />
                                 </button>
-                            @endforeach
+                            @endif
+
+                            <div class="flex min-w-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                                 data-promo-campaign-chips>
+                                @foreach ($campaignModels as $index => $model)
+                                    <button type="button"
+                                            data-promo-campaign-chip="{{ $index }}"
+                                            data-name="{{ $model->name }}"
+                                            data-note="{{ $model->offerNote() }}"
+                                            data-discount="{{ $model->formattedDiscount() }}"
+                                            data-sale="{{ $model->formattedSalePrice() }}"
+                                            title="{{ $model->name }}"
+                                            class="w-[calc((100%-1rem)/3)] shrink-0 snap-start truncate rounded-lg px-2.5 py-2 text-center text-[12px] font-semibold transition {{ $index === 0 ? 'bg-white text-litus-ink' : 'bg-white/12 text-white/88 hover:bg-white/20' }}">
+                                        {{ $model->name }}
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            @if ($campaignModelCount > 3)
+                                <button type="button"
+                                        data-promo-chip-next
+                                        aria-label="Next models"
+                                        class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 bg-white/[0.06] text-white transition hover:border-white/50 hover:bg-white/15 disabled:pointer-events-none disabled:opacity-30">
+                                    <x-litus-icon name="arrow-right" class="h-3.5 w-3.5" />
+                                </button>
+                            @endif
                         </div>
 
                         <p class="mt-2.5 text-[15px] font-semibold text-litus-sky">

@@ -212,6 +212,39 @@ function initPromoCampaignSlider() {
     let activeIndex = 0;
     let timer = null;
 
+    // Model chips: a sideways strip showing 3 at a time, with prev/next arrows.
+    const chipStrip = page.querySelector('[data-promo-campaign-chips]');
+    const chipPrev = page.querySelector('[data-promo-chip-prev]');
+    const chipNext = page.querySelector('[data-promo-chip-next]');
+
+    const syncChipArrows = () => {
+        if (!chipStrip) return;
+        const max = chipStrip.scrollWidth - chipStrip.clientWidth - 2;
+        if (chipPrev) chipPrev.disabled = chipStrip.scrollLeft <= 2;
+        if (chipNext) chipNext.disabled = chipStrip.scrollLeft >= max;
+    };
+
+    // Horizontal only: scrollIntoView would also scroll the page to this section.
+    const revealChip = (chip) => {
+        if (!chipStrip) return;
+        const left = chip.offsetLeft - chipStrip.offsetLeft;
+        const right = left + chip.offsetWidth;
+        const viewLeft = chipStrip.scrollLeft;
+        if (left >= viewLeft && right <= viewLeft + chipStrip.clientWidth) return;
+        chipStrip.scrollTo({ left: left < viewLeft ? left : right - chipStrip.clientWidth });
+    };
+
+    const pageChips = (direction) => {
+        if (!chipStrip) return;
+        const gap = parseFloat(getComputedStyle(chipStrip).columnGap) || 0;
+        chipStrip.scrollBy({ left: direction * (chipStrip.clientWidth + gap) });
+    };
+
+    chipPrev?.addEventListener('click', () => pageChips(-1));
+    chipNext?.addEventListener('click', () => pageChips(1));
+    chipStrip?.addEventListener('scroll', syncChipArrows, { passive: true });
+    window.addEventListener('resize', syncChipArrows);
+
     const readIndex = (value) => {
         const index = Number(value);
         return Number.isFinite(index) ? index : 0;
@@ -247,6 +280,7 @@ function initPromoCampaignSlider() {
             item.classList.toggle('hover:bg-white/20', !isActive);
             item.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
+        if (chip) revealChip(chip);
 
         const name = slide.dataset.name || chip?.dataset.name || '';
         const note = slide.dataset.note || chip?.dataset.note || '';
@@ -293,6 +327,8 @@ function initPromoCampaignSlider() {
 
     slider.addEventListener('mouseenter', stop);
     slider.addEventListener('mouseleave', start);
+
+    syncChipArrows();
 
     const featuredName = titleEl?.textContent?.trim() || '';
     const featuredIndex = slides.findIndex((slide) => slide.dataset.name === featuredName);
