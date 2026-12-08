@@ -11,6 +11,7 @@ use Filament\Resources\Table;
 use Filament\Tables;
 use Filament\Tables\Actions\AttachAction;
 use Filament\Tables\Columns\TextColumn;
+use Illuminate\Database\Eloquent\Builder;
 
 class MotorcyclesRelationManager extends RelationManager
 {
@@ -61,10 +62,12 @@ class MotorcyclesRelationManager extends RelationManager
                 AttachAction::make()
                     ->label('Add product')
                     ->preloadRecordSelect()
+                    // A motorcycle can belong to one promotion only.
+                    ->recordSelectOptionsQuery(fn (Builder $query) => $query->whereDoesntHave('promotions'))
                     ->form(fn (AttachAction $action): array => [
                         $action->getRecordSelect()
                             ->label('Motorcycle')
-                            ->helperText('Select a motorcycle to include in this promotion.'),
+                            ->helperText('Only motorcycles that are not in another promotion are listed. Remove a motorcycle from its current promotion to move it here.'),
                         TextInput::make('sale_price')
                             ->label('Sale price')
                             ->numeric()

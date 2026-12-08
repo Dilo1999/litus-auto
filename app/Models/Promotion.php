@@ -5,11 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Collection;
 
 class Promotion extends Model
 {
     protected $fillable = [
         'title',
+        'badge_text',
         'offer_note',
         'starts_at',
         'ends_at',
@@ -35,6 +37,20 @@ class Promotion extends Model
 
             $promotion->starts_at = now();
         });
+
+        // Tables are MyISAM, so foreign-key cascades do not run: release the
+        // motorcycles by hand so they can join another promotion.
+        static::deleting(fn (Promotion $promotion) => $promotion->motorcycles()->detach());
+    }
+
+    public const DEFAULT_BADGE_TEXT = 'Limited Offer';
+
+    /** Ribbon text shown on this promotion's motorcycle cards. */
+    public function badgeText(): string
+    {
+        $text = trim((string) $this->badge_text);
+
+        return $text !== '' ? $text : self::DEFAULT_BADGE_TEXT;
     }
 
     public function motorcycles(): BelongsToMany
@@ -42,6 +58,35 @@ class Promotion extends Model
         return $this->belongsToMany(Motorcycle::class, 'promotion_motorcycle')
             ->withPivot(['sale_price', 'offer_note'])
             ->withTimestamps();
+    }
+
+    /**
+     * Group motorcycles (with their active promotion loaded) into their live
+     * promotions, ordered like the admin list. Each promotion gets a
+     * `liveMotorcycles` relation, biggest saving first.
+     *
+     * @param  Collection<int, Motorcycle>  $motorcycles
+     * @return Collection<int, Promotion>
+     */
+    public static function groupLiveMotorcycles(Collection $motorcycles): Collection
+    {
+        return $motorcycles
+            ->groupBy(fn (Motorcycle $motorcycle) => $motorcycle->activePromotion()?->id)
+            ->filter(fn ($group, $id) => filled($id))
+            ->map(function (Collection $group) {
+                $promotion = $group->first()->activePromotion();
+                $promotion->setRelation('liveMotorcycles', $group
+                    ->sortByDesc(fn (Motorcycle $motorcycle) => $motorcycle->discountAmount())
+                    ->values());
+
+                return $promotion;
+            })
+            ->sortBy([
+                ['is_featured', 'desc'],
+                ['sort_order', 'asc'],
+                ['id', 'desc'],
+            ])
+            ->values();
     }
 
     public function scopePublished(Builder $query): Builder

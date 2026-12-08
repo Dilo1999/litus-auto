@@ -4,15 +4,17 @@
     $hasPromo = $motorcycle->hasPromotion() && $motorcycle->discountAmount() > 0;
     $price = $hasPromo ? $motorcycle->promotionalSalePrice() : (float) $motorcycle->original_price;
     $monthly = \App\Support\IjaraRates::startingMonthly($motorcycle);
-    $validUntil = $motorcycle->activePromotion()?->formattedValidUntil();
+    $activePromotion = $motorcycle->activePromotion();
+    $validUntil = $activePromotion?->formattedValidUntil();
+    $campaignTitle = $activePromotion?->title;
     $offerNote = $motorcycle->offerNote();
 @endphp
 
 <article class="group relative flex h-full flex-col overflow-visible rounded-[18px] border border-litus-line bg-white transition duration-200 hover:-translate-y-1 hover:border-litus-line-2 hover:shadow-[0_2px_6px_rgba(9,17,32,0.06),0_18px_42px_rgba(9,17,32,0.10)]">
     @if ($hasPromo)
         <div class="pointer-events-none absolute -left-[10px] top-1 z-10 flex h-[72px] w-[150px] items-center justify-center bg-[url('/images/badges/red-sale.png')] bg-[length:150px_auto] bg-left-top bg-no-repeat">
-            <span class="w-[78%] pb-1 text-center font-[Poppins,sans-serif] text-[11.5px] font-extrabold uppercase italic leading-[1.05] tracking-[0.04em] text-white">
-                Limited Offer
+            <span class="w-[78%] pb-1 text-center line-clamp-2 break-words font-[Poppins,sans-serif] text-[11.5px] font-extrabold uppercase italic leading-[1.05] tracking-[0.04em] text-white">
+                {{ $motorcycle->offerLabel() }}
             </span>
         </div>
     @endif
@@ -31,7 +33,7 @@
     </a>
 
     <div class="flex flex-1 flex-col px-4 pb-0 pt-3.5 sm:px-5 sm:pt-4">
-        <span class="mb-1 block text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-litus-text-3">Promotion</span>
+        <span class="mb-1 block truncate text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-litus-text-3" title="{{ $campaignTitle }}">{{ $hasPromo && filled($campaignTitle) ? $campaignTitle : 'Promotion' }}</span>
 
         <div @class([
             'mb-1',

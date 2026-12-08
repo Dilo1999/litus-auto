@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\AppliesPageSeo;
 use App\Models\GalleryImage;
 use App\Models\Motorcycle;
+use App\Models\Promotion;
 use App\Models\Showroom;
 use Illuminate\View\View;
 
@@ -28,6 +29,9 @@ class HomeController extends Controller
             ->get()
             ->filter(fn (Motorcycle $motorcycle) => $motorcycle->discountAmount() > 0)
             ->values();
+
+        // One home-page block per live promotion (a motorcycle belongs to one promotion).
+        $promoCampaigns = Promotion::groupLiveMotorcycles($promoMotorcycles);
 
         $topRides = Motorcycle::query()
             ->where('is_published', true)
@@ -95,6 +99,6 @@ class HomeController extends Controller
             ->pluck('brand')
             ->values();
 
-        return view('home', compact('promoMotorcycles', 'topRides', 'galleryImages', 'showrooms', 'brands'));
+        return view('home', compact('promoMotorcycles', 'promoCampaigns', 'topRides', 'galleryImages', 'showrooms', 'brands'));
     }
 }

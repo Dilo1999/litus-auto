@@ -287,7 +287,7 @@ body.filament-body,
     background: var(--ad-surface);
 }
 .filament-tables-container,
-.filament-forms-card-component { overflow: hidden; }
+.filament-forms-card-component { overflow: visible; }
 
 .filament-stats-overview-widget-card {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -483,9 +483,19 @@ input[type='radio'].text-primary-600 { color: var(--ad-accent); }
    ========================================================================== */
 
 /* Section cards */
+/* overflow stays visible so date pickers / selects are not clipped;
+   the inner parts carry the rounded corners instead. */
 .filament-forms-section-component {
-    overflow: hidden;
+    overflow: visible;
     transition: box-shadow 0.2s ease;
+}
+.filament-forms-section-component > :first-child {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+}
+.filament-forms-section-component > :last-child {
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
 }
 .filament-forms-section-component:hover { box-shadow: var(--ad-shadow-md); }
 
@@ -612,9 +622,12 @@ input[type='radio'].text-primary-600 { color: var(--ad-accent); }
     border-radius: var(--ad-radius);
     border-color: var(--ad-border);
     box-shadow: var(--ad-shadow-sm);
-    overflow: hidden;
+    overflow: visible;
 }
-.filament-forms-tabs-component > div:first-child { background: #f8f9fc; border-color: var(--ad-border); }
+.filament-forms-tabs-component > div:first-child {
+    background: #f8f9fc; border-color: var(--ad-border);
+    border-top-left-radius: inherit; border-top-right-radius: inherit;
+}
 .filament-forms-tabs-component [role='tab'] { font-weight: 600; transition: color 0.15s, background 0.15s; }
 .filament-forms-tabs-component [role='tab'][aria-selected='true'] {
     color: var(--ad-accent-strong);

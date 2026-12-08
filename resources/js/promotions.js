@@ -1,5 +1,5 @@
 /**
- * Promotions page - brand chips + sort + featured countdown.
+ * Promotions page - campaign chips, brand + sort selects, featured countdown.
  */
 
 function initPromoCountdown() {
@@ -35,26 +35,27 @@ function initPromotionsFilter() {
     const root = document.querySelector('[data-promotions-page]');
     if (!root) return;
 
-    const brandButtons = [...root.querySelectorAll('[data-promo-brand]')];
+    const campaignButtons = [...root.querySelectorAll('[data-promo-campaign-filter]')];
+    const brandSelect = root.querySelector('[data-promo-brand-select]');
+    const showCampaignLinks = [...root.querySelectorAll('[data-promo-show-campaign]')];
     const sortSelect = root.querySelector('[data-promo-sort]');
-    const grid = root.querySelector('[data-promo-grid]');
-    const sliderWrap = grid?.closest('[data-home-card-slider-wrap]');
-    const dotsRoot = sliderWrap?.querySelector('[data-home-card-dots]');
-    const dots = dotsRoot ? [...dotsRoot.querySelectorAll('[data-home-card-dot]')] : [];
+    const blocks = [...root.querySelectorAll('[data-promo-campaign-block]')];
     const countEl = root.querySelector('[data-promo-count]');
     const countSuffix = root.querySelector('[data-promo-count-suffix]');
     const emptyState = root.querySelector('[data-promo-empty]');
     const resetBtn = root.querySelector('[data-promo-reset]');
 
-    let activeBrand = 'all';
+    let activeCampaign = 'all';
 
-    const cards = () => [...root.querySelectorAll('[data-promo-card]')];
+    const activeBrand = () => brandSelect?.value || 'all';
 
-    function setBrandUI(brand) {
-        activeBrand = brand;
+    function setCampaignUI(campaign) {
+        // Fall back to "all" when the campaign has no chip (single-campaign pages).
+        const exists = campaignButtons.some((button) => button.dataset.promoCampaignFilter === campaign);
+        activeCampaign = exists ? campaign : 'all';
 
-        brandButtons.forEach((button) => {
-            const isActive = button.dataset.promoBrand === brand;
+        campaignButtons.forEach((button) => {
+            const isActive = button.dataset.promoCampaignFilter === activeCampaign;
             button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
             button.classList.toggle('border-litus-ink', isActive);
             button.classList.toggle('bg-litus-ink', isActive);
@@ -73,10 +74,10 @@ function initPromotionsFilter() {
     }
 
     function hasActiveFilters() {
-        return activeBrand !== 'all' || (sortSelect?.value && sortSelect.value !== 'saving');
+        return activeCampaign !== 'all' || activeBrand() !== 'all' || (sortSelect?.value && sortSelect.value !== 'saving');
     }
 
-    function sortCards(visibleCards) {
+    function sortCards(grid, visibleCards) {
         const sort = sortSelect?.value || 'saving';
 
         visibleCards.sort((a, b) => {
@@ -100,49 +101,54 @@ function initPromotionsFilter() {
             return savingB - savingA || sortA - sortB || idA - idB;
         });
 
-        if (!grid) return;
         visibleCards.forEach((card) => grid.appendChild(card));
     }
 
-    function syncSliderDots(allCardsList, visibleCards) {
-        if (!dots.length) return;
+    function syncSliderDots(block, allCardsList, visibleCards) {
+        const dotsRoot = block.querySelector('[data-home-card-dots]');
+        if (!dotsRoot) return;
 
-        const visibleCount = visibleCards.length;
+        const dots = [...dotsRoot.querySelectorAll('[data-home-card-dot]')];
         dots.forEach((dot, index) => {
             const card = allCardsList[index];
-            const show = card && visibleCards.includes(card);
-            dot.classList.toggle('hidden', !show);
+            dot.classList.toggle('hidden', !(card && visibleCards.includes(card)));
         });
 
-        if (dotsRoot) {
-            dotsRoot.classList.toggle('hidden', visibleCount <= 1);
-            dotsRoot.classList.toggle('max-md:flex', visibleCount > 1);
-        }
+        dotsRoot.classList.toggle('hidden', visibleCards.length <= 1);
+        dotsRoot.classList.toggle('max-md:flex', visibleCards.length > 1);
     }
 
     function filter() {
-        const allCardsList = cards();
-        const visible = [];
+        const brandFilter = activeBrand();
+        let total = 0;
 
-        allCardsList.forEach((card) => {
-            const brand = card.dataset.brand || '';
-            const show = activeBrand === 'all' || brand === activeBrand;
-            card.classList.toggle('hidden', !show);
-            if (show) visible.push(card);
+        blocks.forEach((block) => {
+            const grid = block.querySelector('[data-promo-grid]');
+            const allCardsList = [...block.querySelectorAll('[data-promo-card]')];
+            const campaignMatch = activeCampaign === 'all' || block.dataset.promoCampaignBlock === activeCampaign;
+            const visible = [];
+
+            allCardsList.forEach((card) => {
+                const show = campaignMatch && (brandFilter === 'all' || (card.dataset.brand || '') === brandFilter);
+                card.classList.toggle('hidden', !show);
+                if (show) visible.push(card);
+            });
+
+            if (grid) sortCards(grid, visible);
+            syncSliderDots(block, allCardsList, visible);
+
+            const blockCount = block.querySelector('[data-promo-block-count]');
+            const blockSuffix = block.querySelector('[data-promo-block-count-suffix]');
+            if (blockCount) blockCount.textContent = String(visible.length);
+            if (blockSuffix) blockSuffix.textContent = visible.length === 1 ? '' : 's';
+
+            block.classList.toggle('hidden', visible.length === 0);
+            total += visible.length;
         });
 
-        sortCards(visible);
-        syncSliderDots(allCardsList, visible);
-
-        if (countEl) countEl.textContent = String(visible.length);
-        if (countSuffix) countSuffix.textContent = visible.length === 1 ? '' : 's';
-        if (emptyState && grid) {
-            emptyState.classList.toggle('hidden', visible.length > 0);
-            grid.classList.toggle('hidden', visible.length === 0);
-            if (sliderWrap) {
-                sliderWrap.classList.toggle('hidden', visible.length === 0);
-            }
-        }
+        if (countEl) countEl.textContent = String(total);
+        if (countSuffix) countSuffix.textContent = total === 1 ? '' : 's';
+        if (emptyState) emptyState.classList.toggle('hidden', total > 0 || blocks.length === 0);
         if (resetBtn) {
             const showReset = hasActiveFilters();
             resetBtn.classList.toggle('hidden', !showReset);
@@ -151,20 +157,35 @@ function initPromotionsFilter() {
     }
 
     function clearFilters() {
-        setBrandUI('all');
+        setCampaignUI('all');
+        if (brandSelect) brandSelect.value = 'all';
         if (sortSelect) sortSelect.value = 'saving';
         filter();
     }
 
-    brandButtons.forEach((button) => {
+    campaignButtons.forEach((button) => {
         button.addEventListener('click', () => {
-            setBrandUI(button.dataset.promoBrand || 'all');
+            setCampaignUI(button.dataset.promoCampaignFilter || 'all');
             filter();
         });
     });
 
+    // "See all models" in Campaign of the Month: show only that campaign's block.
+    showCampaignLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+            setCampaignUI(link.dataset.promoShowCampaign || 'all');
+            if (brandSelect) brandSelect.value = 'all';
+            filter();
+        });
+    });
+
+    brandSelect?.addEventListener('change', filter);
     sortSelect?.addEventListener('change', filter);
     resetBtn?.addEventListener('click', clearFilters);
+
+    // Deep link from the home page: /promotions?campaign=ID#offers
+    const linkedCampaign = new URLSearchParams(window.location.search).get('campaign');
+    if (linkedCampaign) setCampaignUI(linkedCampaign);
 
     filter();
 }
@@ -291,6 +312,7 @@ function initPromoHeroSlider() {
     const savingEl = slider.querySelector('[data-promo-hero-saving]');
     const nameEl = slider.querySelector('[data-promo-hero-name]');
     const saleEl = slider.querySelector('[data-promo-hero-sale]');
+    const campaignEl = slider.querySelector('[data-promo-hero-campaign]');
     const intervalMs = Number(slider.dataset.interval) || 4200;
 
     let activeIndex = 0;
@@ -333,6 +355,9 @@ function initPromoHeroSlider() {
         }
         if (saleEl && sale) {
             saleEl.textContent = sale;
+        }
+        if (campaignEl && slide.dataset.campaign) {
+            campaignEl.textContent = slide.dataset.campaign;
         }
     };
 

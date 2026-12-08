@@ -35,11 +35,6 @@ class PromotionResource extends Resource
 
     protected static ?string $slug = 'promotions';
 
-    public static function canCreate(): bool
-    {
-        return false; // Temporarily disabled.
-    }
-
     public static function form(Form $form): Form
     {
         return $form
@@ -50,7 +45,13 @@ class PromotionResource extends Resource
                         TextInput::make('title')
                             ->required()
                             ->maxLength(255)
-                            ->placeholder('e.g. August Price Drop'),
+                            ->placeholder('e.g. August Price Drop')
+                            ->helperText('Shown on every motorcycle card in this promotion.'),
+                        TextInput::make('badge_text')
+                            ->label('Card ribbon text')
+                            ->maxLength(24)
+                            ->placeholder(\App\Models\Promotion::DEFAULT_BADGE_TEXT)
+                            ->helperText('The red ribbon on the card corner, e.g. "Eid Special" or "Hot Deal". Leave empty to show "'.\App\Models\Promotion::DEFAULT_BADGE_TEXT.'". Max 24 characters.'),
                         DateTimePicker::make('ends_at')
                             ->label('Ends at')
                             ->helperText('Leave empty for no end date. The promotion starts on the date it is created.'),
@@ -60,7 +61,7 @@ class PromotionResource extends Resource
                     ->schema([
                         Toggle::make('is_featured')
                             ->label('Featured campaign')
-                            ->helperText('Featured promotions appear in Campaign of the Month.')
+                            ->helperText('Shown as Campaign of the Month. If several are featured, the first in the list wins.')
                             ->default(true),
                         Toggle::make('is_published')
                             ->label('Published')

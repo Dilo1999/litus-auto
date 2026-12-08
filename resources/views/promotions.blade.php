@@ -14,7 +14,11 @@
         'formattedMaxSave' => 'MVR 0',
         'formattedMinPrice' => 'MVR 0',
     ];
+    $campaigns = $campaigns ?? collect();
+    $campaignModels = $campaignModels ?? collect();
     $count = $promotions->count();
+    $campaignCount = $campaigns->count();
+    $campaignModelCount = $campaignModels->count();
 
     $heroFeatures = [
         ['icon' => 'clock', 'title' => 'Dated & Verified', 'desc' => 'Every campaign shows its saving clearly'],
@@ -73,7 +77,7 @@
                 <div class="flex flex-col justify-center max-[960px]:order-1">
                     <span class="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-white/16 bg-white/[0.08] px-3 py-1.5 text-[10.5px] font-semibold leading-snug min-[961px]:mb-4 min-[961px]:w-fit min-[961px]:gap-2.5 min-[961px]:px-4 min-[961px]:py-2 min-[961px]:text-[12.5px]">
                         <span class="litus-live-dot h-[6px] w-[6px] shrink-0 rounded-full bg-[#3DDC84] min-[961px]:h-[7px] min-[961px]:w-[7px]" aria-hidden="true"></span>
-                        <span class="truncate">{{ $count }} live campaign{{ $count === 1 ? '' : 's' }} · {{ now()->format('j M Y') }}</span>
+                        <span class="truncate">{{ $campaignCount }} live campaign{{ $campaignCount === 1 ? '' : 's' }} · {{ $count }} model{{ $count === 1 ? '' : 's' }} · {{ now()->format('j M Y') }}</span>
                     </span>
                     <span class="mb-3 block text-[11.5px] font-bold uppercase tracking-[0.19em] text-litus-sky">Ongoing Promotions</span>
                     <h1 class="font-display text-[clamp(1.85rem,7vw,50px)] font-extrabold leading-[1.1] tracking-[-0.032em] min-[961px]:font-bold min-[961px]:leading-[1.08]">
@@ -111,6 +115,7 @@
                                 <img src="{{ $model->listImageUrl() }}"
                                      alt="{{ $model->name }}"
                                      data-promo-hero-slide
+                                     data-campaign="{{ $model->activePromotion()?->title }}"
                                      data-name="{{ $model->name }}"
                                      data-discount="{{ $model->formattedDiscount() }}"
                                      data-sale="{{ $model->formattedSalePrice() }}"
@@ -124,7 +129,8 @@
                         </div>
 
                         <div class="relative z-[10] shrink-0 bg-gradient-to-t from-[#050d1f] via-[#061029] to-[#061029]/75 px-6 pb-6 pt-3 min-[961px]:px-7 min-[961px]:pb-7 min-[961px]:pt-4">
-                            <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky">Limited time campaign</span>
+                            <span class="block truncate text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky"
+                                  data-promo-hero-campaign>{{ $promotions->first()?->activePromotion()?->title ?: 'Limited time campaign' }}</span>
 
                             <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
                                 <div class="min-w-0">
@@ -143,7 +149,7 @@
 
                             <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/16 pt-3.5">
                                 <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
-                                    {{ $count }} models · All showrooms
+                                    {{ $count }} model{{ $count === 1 ? '' : 's' }} · {{ $campaignCount }} campaign{{ $campaignCount === 1 ? '' : 's' }}
                                 </p>
 
                                 @if ($count > 1)
@@ -282,7 +288,7 @@
     </section>
 
     {{-- FEATURED --}}
-    @if ($featured && $count > 0)
+    @if ($campaign && $featured && $campaignModelCount > 0)
         @php
             $campaignStarts = $campaign?->starts_at ?? $campaign?->created_at ?? now();
             $campaignEnds = $campaign?->ends_at;
@@ -296,7 +302,8 @@
                     <div class="relative z-[3] p-[clamp(20px,4vw,52px)]"
                          data-promo-campaign-copy>
                         <span class="inline-block rounded-md bg-[#F2ECFF] px-[11px] py-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[#6941C6]">★ Campaign of the Month</span>
-                        <h3 class="mt-4 font-display text-[clamp(20px,2.6vw,30px)] font-bold tracking-[-0.028em]"
+                        <p class="mt-4 text-[12px] font-bold uppercase tracking-[0.16em] text-litus-sky">{{ $campaign->title }}</p>
+                        <h3 class="mt-1.5 font-display text-[clamp(20px,2.6vw,30px)] font-bold tracking-[-0.028em]"
                             data-promo-campaign-title>{{ $featured->name }}</h3>
                         <p class="mt-3 max-w-[520px] text-[clamp(15.5px,1.5vw,19px)] leading-[1.66] text-white/[0.76]"
                            data-promo-campaign-note>
@@ -311,7 +318,7 @@
                         </div>
 
                         <div class="mb-1.5 mt-2 flex flex-wrap gap-2" data-promo-campaign-chips>
-                            @foreach ($promotions as $index => $model)
+                            @foreach ($campaignModels as $index => $model)
                                 <button type="button"
                                         data-promo-campaign-chip="{{ $index }}"
                                         data-name="{{ $model->name }}"
@@ -325,7 +332,7 @@
                         </div>
 
                         <p class="mt-2.5 text-[15px] font-semibold text-litus-sky">
-                            {{ $count }} motorcycle{{ $count === 1 ? '' : 's' }} included · campaign prices from {{ $stats['formattedMinPrice'] }}
+                            {{ $campaignModelCount }} motorcycle{{ $campaignModelCount === 1 ? '' : 's' }} included · campaign prices from {{ $stats['formattedCampaignMinPrice'] }}
                         </p>
 
                         @if ($campaignEnds)
@@ -343,8 +350,9 @@
 
                         <div class="litus-cta-row">
                             <a href="#offers"
+                               data-promo-show-campaign="{{ $campaign->id }}"
                                class="inline-flex items-center justify-center gap-2 rounded-lg bg-litus-primary px-8 py-[17px] text-[15.5px] font-semibold text-white shadow-[0_8px_22px_rgba(18,87,214,0.3)] transition hover:-translate-y-0.5 hover:bg-litus-primary-hover">
-                                See All {{ $count }} Models
+                                See {{ $campaignModelCount === 1 ? 'the Model' : 'All '.$campaignModelCount.' Models' }}
                                 <x-litus-icon name="arrow-right" class="h-4 w-4" />
                             </a>
                             <a href="https://wa.me/9607797442?text={{ urlencode('Hi LITUS, I want to reserve the '.$featured->name.' campaign offer.') }}"
@@ -374,7 +382,7 @@
                                 linear-gradient(180deg, rgba(6,16,41,.15) 0%, rgba(6,16,41,.55) 48%, rgba(6,16,41,.92) 100%);"></div>
 
                         <div class="relative z-[2] flex min-h-[240px] flex-1 items-center justify-center overflow-hidden px-1 pt-6 max-[940px]:min-h-[220px] min-[941px]:min-h-[320px] min-[941px]:px-2">
-                            @foreach ($promotions as $index => $model)
+                            @foreach ($campaignModels as $index => $model)
                                 <img src="{{ $model->listImageUrl() }}"
                                      alt="{{ $model->name }}"
                                      data-promo-campaign-slide
@@ -394,7 +402,7 @@
                         <div class="relative z-[10] shrink-0 bg-gradient-to-t from-[#050d1f] via-[#061029] to-[#061029]/75 px-[clamp(22px,3vw,36px)] pb-[clamp(22px,3vw,34px)] pt-3">
                             <div class="mb-3 flex items-end justify-between gap-3">
                                 <div>
-                                    <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky">Limited time campaign</span>
+                                    <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky">{{ $campaign->badgeText() }}</span>
                                     <p class="mt-1.5 font-display text-[clamp(22px,2.2vw,28px)] font-extrabold leading-none tracking-[-0.03em]"
                                        data-promo-campaign-slide-name>{{ $featured->name }}</p>
                                 </div>
@@ -410,9 +418,9 @@
                                     From <span data-promo-campaign-poster-sale>{{ $featured->formattedSalePrice() }}</span>
                                 </p>
 
-                                @if ($count > 1)
+                                @if ($campaignModelCount > 1)
                                     <div class="flex gap-1.5">
-                                        @foreach ($promotions as $index => $model)
+                                        @foreach ($campaignModels as $index => $model)
                                             <button type="button"
                                                     data-promo-campaign-dot="{{ $index }}"
                                                     aria-label="Show {{ $model->name }}"
@@ -425,7 +433,7 @@
                                     </div>
                                 @else
                                     <p class="text-[11px] tracking-[0.06em] text-white/55">
-                                        {{ $count }} model · All showrooms
+                                        {{ $campaignModelCount }} model · All showrooms
                                     </p>
                                 @endif
                             </div>
@@ -443,7 +451,7 @@
                 <span class="mb-3 block text-[11.5px] font-bold uppercase tracking-[0.19em] text-litus-primary sm:mb-3.5">All Live Campaigns</span>
                 <h2 class="font-display text-[clamp(22px,5.5vw,40px)] font-bold tracking-[-0.028em] text-litus-text">Find the campaign that fits you</h2>
                 <p class="mt-3 text-[15px] leading-[1.66] text-litus-text-2 sm:mt-4 sm:text-[clamp(16.5px,1.5vw,19px)]">
-                    Filter by brand or sort by saving. Each card shows the campaign price and how much you save.
+                    Filter by campaign or brand, or sort by saving. Each card shows its campaign, the campaign price and how much you save.
                 </p>
             </div>
         </div>
@@ -451,31 +459,46 @@
 
     <section class="sticky top-[72px] z-[100] border-b border-litus-line bg-white/[0.97] py-3 backdrop-blur-[12px] sm:py-[15px]">
         <div class="litus-container flex flex-wrap items-center gap-3 sm:gap-3.5">
-            <div class="flex w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <div class="flex w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto sm:flex-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 <button type="button"
-                        data-promo-brand="all"
+                        data-promo-campaign-filter="all"
                         aria-pressed="true"
                         class="inline-flex shrink-0 items-center gap-2 rounded-full border-[1.5px] border-litus-ink bg-litus-ink px-3.5 py-2 text-[13px] font-semibold text-white transition sm:px-4 sm:text-[13.5px]">
                     All Campaigns
                     <span class="rounded-full bg-white/20 px-1.5 py-px text-[11px] font-bold">{{ $count }}</span>
                 </button>
-                @foreach ($brands as $brand)
-                    <button type="button"
-                            data-promo-brand="{{ $brand }}"
-                            aria-pressed="false"
-                            class="inline-flex shrink-0 items-center gap-2 rounded-full border-[1.5px] border-litus-line-2 bg-white px-3.5 py-2 text-[13px] font-semibold text-litus-text-2 transition hover:border-litus-primary-light hover:text-litus-primary sm:px-4 sm:text-[13.5px]">
-                        {{ $brand }}
-                        <span class="rounded-full bg-litus-paper-3 px-1.5 py-px text-[11px] font-bold text-litus-text-2">
-                            {{ $promotions->where('brand', $brand)->count() }}
-                        </span>
-                    </button>
-                @endforeach
+                @if ($campaignCount > 1)
+                    @foreach ($campaigns as $promo)
+                        <button type="button"
+                                data-promo-campaign-filter="{{ $promo->id }}"
+                                aria-pressed="false"
+                                class="inline-flex shrink-0 items-center gap-2 rounded-full border-[1.5px] border-litus-line-2 bg-white px-3.5 py-2 text-[13px] font-semibold text-litus-text-2 transition hover:border-litus-primary-light hover:text-litus-primary sm:px-4 sm:text-[13.5px]">
+                            {{ $promo->title }}
+                            <span class="rounded-full bg-litus-paper-3 px-1.5 py-px text-[11px] font-bold text-litus-text-2">
+                                {{ $promo->liveMotorcycles->count() }}
+                            </span>
+                        </button>
+                    @endforeach
+                @endif
             </div>
 
-            <div class="w-full sm:ml-auto sm:w-auto">
-                <div class="litus-select-wrap">
+            <div class="flex w-full gap-2.5 sm:ml-auto sm:w-auto">
+                @if ($brands->count() > 1)
+                    <div class="litus-select-wrap flex-1 sm:flex-none">
+                        <select data-promo-brand-select
+                                aria-label="Filter by brand"
+                                class="litus-select w-full cursor-pointer rounded-[9px] border-[1.5px] border-litus-line-2 bg-white py-2.5 pl-3 pr-10 text-[13px] font-medium text-litus-text outline-none transition focus:border-litus-primary-light focus:shadow-[0_0_0_3px_rgba(46,116,238,0.14)] sm:pl-3.5 sm:text-[13.5px] sm:min-w-[160px]">
+                            <option value="all">All brands</option>
+                            @foreach ($brands as $brand)
+                                <option value="{{ $brand }}">{{ $brand }} ({{ $promotions->where('brand', $brand)->count() }})</option>
+                            @endforeach
+                        </select>
+                        <x-litus-icon name="chevron-down" class="litus-select-chevron h-4 w-4 text-litus-text-3" />
+                    </div>
+                @endif
+                <div class="litus-select-wrap flex-1 sm:flex-none">
                     <select data-promo-sort
-                            class="litus-select w-full cursor-pointer rounded-[9px] border-[1.5px] border-litus-line-2 bg-white py-2.5 pl-3 pr-10 text-[13px] font-medium text-litus-text outline-none transition focus:border-litus-primary-light focus:shadow-[0_0_0_3px_rgba(46,116,238,0.14)] sm:pl-3.5 sm:text-[13.5px] sm:min-w-[200px]">
+                            class="litus-select w-full cursor-pointer rounded-[9px] border-[1.5px] border-litus-line-2 bg-white py-2.5 pl-3 pr-10 text-[13px] font-medium text-litus-text outline-none transition focus:border-litus-primary-light focus:shadow-[0_0_0_3px_rgba(46,116,238,0.14)] sm:pl-3.5 sm:text-[13.5px] sm:min-w-[190px]">
                         <option value="saving">Sort: Biggest Saving</option>
                         <option value="price">Sort: Lowest Price</option>
                         <option value="latest">Sort: Latest</option>
@@ -499,51 +522,90 @@
                 </button>
             </div>
 
-            <div data-home-card-slider-wrap>
-                <div
-                    data-home-card-slider
-                    data-interval="4500"
-                    class="grid grid-cols-1 gap-6 max-md:-mx-4 max-md:flex max-md:gap-4 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:scroll-smooth max-md:px-4 max-md:pb-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:grid-cols-2 xl:grid-cols-3"
-                    data-promo-grid>
-                    @forelse ($promotions as $motorcycle)
-                        <div data-home-card-slide
-                             class="h-full max-md:w-[min(88%,340px)] max-md:shrink-0 max-md:snap-center"
-                             data-promo-card
-                             data-brand="{{ $motorcycle->brand }}"
-                             data-price="{{ $motorcycle->promotionalSalePrice() }}"
-                             data-saving="{{ $motorcycle->discountAmount() }}"
-                             data-sort="{{ (int) $motorcycle->sort_order }}"
-                             data-id="{{ $motorcycle->id }}">
-                            <x-card.promotion-card :motorcycle="$motorcycle" />
+            {{-- One block per campaign. Campaign chips show/hide whole blocks; brand and sort
+                 work inside each block (resources/js/promotions.js). --}}
+            @forelse ($campaigns as $promo)
+                @php
+                    $promoModels = $promo->liveMotorcycles;
+                    $promoModelTotal = $promoModels->count();
+                @endphp
+                <div data-promo-campaign-block="{{ $promo->id }}"
+                     id="campaign-{{ $promo->id }}"
+                     class="mt-6 scroll-mt-[150px] sm:mt-8">
+                    <div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-l-4 border-litus-primary pl-4 sm:pl-5">
+                        <div class="min-w-0">
+                            <div class="mb-1.5 flex flex-wrap items-center gap-2">
+                                <span class="inline-block rounded-md bg-[#FDECEC] px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[#C81E1E]">{{ $promo->badgeText() }}</span>
+                                @if ($campaign && $promo->is($campaign))
+                                    <span class="inline-block rounded-md bg-[#F2ECFF] px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-[#6941C6]">★ Campaign of the Month</span>
+                                @endif
+                            </div>
+                            <h3 class="font-display text-[clamp(20px,2.4vw,28px)] font-bold tracking-[-0.025em] text-litus-text">{{ $promo->title }}</h3>
+                            <p class="mt-1 text-[13.5px] text-litus-text-2 sm:text-[14.5px]">
+                                <span data-promo-block-count>{{ $promoModelTotal }}</span> model<span data-promo-block-count-suffix>{{ $promoModelTotal === 1 ? '' : 's' }}</span>
+                                · save up to <b class="font-semibold text-litus-text">{{ $promo->formattedMaxDiscount() }}</b>
+                                @if ($promo->formattedValidUntil())
+                                    · ends <b class="font-semibold text-litus-text">{{ $promo->formattedValidUntil() }}</b>
+                                @endif
+                            </p>
                         </div>
-                    @empty
-                        <div class="col-span-full rounded-[18px] border border-dashed border-litus-line-2 px-6 py-16 text-center text-litus-text-2 max-md:w-full">
-                            <p class="font-semibold text-litus-text">No active campaigns at the moment.</p>
-                            <p class="mt-1 text-sm">Check back soon or browse our full motorcycle range.</p>
-                            <a href="{{ route('motorcycles') }}"
-                               class="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-litus-primary px-6 py-3 text-[14.5px] font-semibold text-white">
-                                Browse Motorcycles
-                                <x-litus-icon name="arrow-right" class="h-4 w-4" />
-                            </a>
-                        </div>
-                    @endforelse
-                </div>
-
-                @if ($count > 1)
-                    <div class="mt-4 hidden items-center justify-center gap-1.5 max-md:flex" data-home-card-dots aria-hidden="true">
-                        @foreach ($promotions as $index => $motorcycle)
-                            <span @class([
-                                'h-1.5 rounded-full transition-all duration-300',
-                                'w-5 bg-litus-primary' => $index === 0,
-                                'w-1.5 bg-litus-line-2' => $index !== 0,
-                            ])
-                                  data-home-card-dot></span>
-                        @endforeach
+                        <a href="https://wa.me/9607797442?text={{ urlencode('Hi LITUS, I am interested in the '.$promo->title.' campaign.') }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-litus-primary transition hover:gap-2.5">
+                            <x-litus-icon name="message-circle" class="h-4 w-4" />
+                            Ask about this campaign
+                        </a>
                     </div>
-                @endif
-            </div>
 
-            <div class="hidden rounded-[18px] border-[1.5px] border-dashed border-litus-line-2 px-6 py-16 text-center text-litus-text-2"
+                    <div data-home-card-slider-wrap>
+                        <div
+                            data-home-card-slider
+                            data-interval="4500"
+                            class="grid grid-cols-1 gap-6 max-md:-mx-4 max-md:flex max-md:gap-4 max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:scroll-smooth max-md:px-4 max-md:pb-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:grid-cols-2 xl:grid-cols-3"
+                            data-promo-grid>
+                            @foreach ($promoModels as $motorcycle)
+                                <div data-home-card-slide
+                                     class="h-full max-md:w-[min(88%,340px)] max-md:shrink-0 max-md:snap-center"
+                                     data-promo-card
+                                     data-brand="{{ $motorcycle->brand }}"
+                                     data-campaign="{{ $promo->id }}"
+                                     data-price="{{ $motorcycle->promotionalSalePrice() }}"
+                                     data-saving="{{ $motorcycle->discountAmount() }}"
+                                     data-sort="{{ (int) $motorcycle->sort_order }}"
+                                     data-id="{{ $motorcycle->id }}">
+                                    <x-card.promotion-card :motorcycle="$motorcycle" />
+                                </div>
+                            @endforeach
+                        </div>
+
+                        @if ($promoModelTotal > 1)
+                            <div class="mt-4 hidden items-center justify-center gap-1.5 max-md:flex" data-home-card-dots aria-hidden="true">
+                                @foreach ($promoModels as $index => $motorcycle)
+                                    <span @class([
+                                        'h-1.5 rounded-full transition-all duration-300',
+                                        'w-5 bg-litus-primary' => $index === 0,
+                                        'w-1.5 bg-litus-line-2' => $index !== 0,
+                                    ])
+                                          data-home-card-dot></span>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="mt-6 rounded-[18px] border border-dashed border-litus-line-2 px-6 py-16 text-center text-litus-text-2">
+                    <p class="font-semibold text-litus-text">No active campaigns at the moment.</p>
+                    <p class="mt-1 text-sm">Check back soon or browse our full motorcycle range.</p>
+                    <a href="{{ route('motorcycles') }}"
+                       class="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-litus-primary px-6 py-3 text-[14.5px] font-semibold text-white">
+                        Browse Motorcycles
+                        <x-litus-icon name="arrow-right" class="h-4 w-4" />
+                    </a>
+                </div>
+            @endforelse
+
+            <div class="mt-6 hidden rounded-[18px] border-[1.5px] border-dashed border-litus-line-2 px-6 py-16 text-center text-litus-text-2"
                  data-promo-empty>
                 <p class="font-semibold text-litus-text">No campaigns match these filters</p>
                 <p class="mt-1 text-sm">Try another brand or clear filters.</p>

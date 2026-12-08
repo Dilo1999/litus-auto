@@ -48,6 +48,10 @@ class Motorcycle extends Model
 
     protected static function booted(): void
     {
+        // Tables are MyISAM, so foreign-key cascades do not run: clear the
+        // promotion link by hand so no orphan row blocks the unique index.
+        static::deleting(fn (Motorcycle $motorcycle) => $motorcycle->promotions()->detach());
+
         static::saving(function (Motorcycle $motorcycle) {
             if (filled($motorcycle->name) || filled($motorcycle->slug)) {
                 $source = filled($motorcycle->slug)
@@ -159,7 +163,7 @@ class Motorcycle extends Model
 
     public function offerLabel(): string
     {
-        return self::OFFER_LABEL;
+        return $this->activePromotion()?->badgeText() ?? self::OFFER_LABEL;
     }
 
     public static function defaultSpecLabels(): array
