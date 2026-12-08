@@ -462,6 +462,22 @@ function initPromoHeroSlider() {
     };
     window.setInterval(renderCountdown, 1000);
 
+    // Scroll only the thumbnail strip sideways. (scrollIntoView would also scroll
+    // the whole page back up to the hero every time the slide auto-advances.)
+    const thumbStrip = card.querySelector('[data-promo-hero-thumbs]');
+    const revealThumb = (thumb) => {
+        if (!thumbStrip) return;
+        const left = thumb.offsetLeft - thumbStrip.offsetLeft;
+        const right = left + thumb.offsetWidth;
+        const viewLeft = thumbStrip.scrollLeft;
+        const viewRight = viewLeft + thumbStrip.clientWidth;
+        if (left >= viewLeft && right <= viewRight) return;
+        thumbStrip.scrollTo({
+            left: left < viewLeft ? left : right - thumbStrip.clientWidth,
+            behavior: reduceMotion ? 'auto' : 'smooth',
+        });
+    };
+
     // ---------- Show a slide ----------
     function show(index) {
         activeIndex = index;
@@ -488,7 +504,7 @@ function initPromoHeroSlider() {
             thumb.classList.toggle('border-white/70', isActive);
             thumb.classList.toggle('bg-white/[0.12]', isActive);
             thumb.classList.toggle('border-white/12', !isActive);
-            if (isActive) thumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+            if (isActive) revealThumb(thumb);
         });
 
         swapText(el.name, data.name || '');
