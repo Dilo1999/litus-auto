@@ -98,115 +98,202 @@
                             Get Alerts on WhatsApp
                         </a>
                     </div>
+
+                    @if ($count > 0)
+                        @php
+                            $endingSoon = $campaigns->filter(fn ($promo) => $promo->ends_at)->sortBy('ends_at')->first();
+                        @endphp
+                        <dl class="mt-8 hidden max-w-[560px] grid-cols-3 divide-x divide-white/12 rounded-2xl border border-white/12 bg-white/[0.04] backdrop-blur-[6px] min-[961px]:grid">
+                            <div class="px-4 py-3.5">
+                                <dt class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Biggest saving</dt>
+                                <dd class="mt-1 font-display text-[19px] font-extrabold tracking-[-0.02em] text-[#3DDC84]">{{ $stats['formattedMaxSave'] }}</dd>
+                            </div>
+                            <div class="px-4 py-3.5">
+                                <dt class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Prices from</dt>
+                                <dd class="mt-1 font-display text-[19px] font-extrabold tracking-[-0.02em]">{{ $stats['formattedMinPrice'] }}</dd>
+                            </div>
+                            <div class="px-4 py-3.5">
+                                <dt class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Next to end</dt>
+                                <dd class="mt-1 font-display text-[19px] font-extrabold tracking-[-0.02em]">{{ $endingSoon?->ends_at?->format('j M') ?? 'Open' }}</dd>
+                            </div>
+                        </dl>
+                    @endif
                 </div>
 
                 @if ($count > 0)
-                        @php
-                            // Slides grouped by campaign; the tabs switch which campaign's slides play.
-                            $heroSlides = $campaigns->flatMap(fn ($promo) => $promo->liveMotorcycles
-                                ->map(fn ($model) => ['model' => $model, 'promo' => $promo]))->values();
-                            // Open on the latest campaign (campaigns are sorted newest first).
-                            $heroCampaignId = $heroSlides->first()['promo']->id;
-                            $heroStart = max(0, (int) $heroSlides->search(fn ($slide) => $slide['promo']->id === $heroCampaignId));
-                            $heroFirst = $heroSlides[$heroStart];
-                            $heroPromo = $heroFirst['promo'];
-                            $heroModelTotal = $heroPromo->liveMotorcycles->count();
-                        @endphp
-                    <div class="flex flex-col gap-3 max-[960px]:order-2">
-                    <div class="relative flex min-h-[380px] flex-1 flex-col justify-end overflow-hidden rounded-[22px] border border-white/14 shadow-[0_4px_10px_rgba(9,17,32,.08),0_34px_70px_rgba(9,17,32,.16)] min-[961px]:min-h-[540px]"
-                         style="background: linear-gradient(155deg, #061029 0%, #0E2A64 48%, #1B49B8 100%);"
-                         data-promo-hero-slider
-                         data-interval="4200">
-                        <div class="pointer-events-none absolute inset-0"
-                             style="background:
-                                radial-gradient(480px 300px at 72% 20%, rgba(90,184,255,.36), transparent 62%),
-                                linear-gradient(180deg, rgba(6,16,41,.08) 0%, rgba(6,16,41,.35) 42%, rgba(6,16,41,.92) 100%);"></div>
+                    @php
+                        // Slides grouped by campaign; the tabs switch which campaign's slides play.
+                        // Campaigns are sorted newest first, so the hero opens on the latest one.
+                        $heroSlides = $campaigns->flatMap(fn ($promo) => $promo->liveMotorcycles
+                            ->map(fn ($model) => ['model' => $model, 'promo' => $promo]))->values();
+                        $heroCampaignId = $heroSlides->first()['promo']->id;
+                        $heroFirst = $heroSlides->first();
+                        $heroModel = $heroFirst['model'];
+                        $heroPromo = $heroFirst['promo'];
+                        $heroPercent = fn ($model) => (float) $model->original_price > 0
+                            ? (int) round($model->discountAmount() / (float) $model->original_price * 100)
+                            : 0;
+                    @endphp
 
+                    <div class="flex flex-col gap-4 max-[960px]:order-2" data-promo-hero>
+                        <div class="group/hero relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[24px] border border-white/14 shadow-[0_4px_10px_rgba(9,17,32,.08),0_34px_70px_rgba(9,17,32,.22)] min-[961px]:min-h-[560px]"
+                             style="background: linear-gradient(155deg, #061029 0%, #0E2A64 48%, #1B49B8 100%); --mx: 65%; --my: 30%;"
+                             data-promo-hero-slider
+                             data-interval="5000">
+                            {{-- Ambient light + cursor spotlight --}}
+                            <div class="pointer-events-none absolute inset-0"
+                                 style="background: radial-gradient(480px 300px at 72% 20%, rgba(90,184,255,.30), transparent 62%);"></div>
+                            <div class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/hero:opacity-100"
+                                 style="background: radial-gradient(340px 260px at var(--mx) var(--my), rgba(125,200,255,.22), transparent 70%);"></div>
+                            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#050d1f] via-[#061029]/80 to-transparent"></div>
 
+                            {{-- Top bar: campaign ribbon + live countdown --}}
+                            <div class="relative z-[6] flex items-start justify-between gap-3 px-5 pt-5 min-[961px]:px-6 min-[961px]:pt-6">
+                                <span class="block min-w-0 max-w-[60%] truncate rounded-full bg-[#E11D2E] px-3 py-1.5 text-[10.5px] font-extrabold uppercase italic tracking-[0.06em] text-white shadow-[0_8px_20px_rgba(225,29,46,.35)]"
+                                      data-promo-hero-badge>{{ $heroPromo->badgeText() }}</span>
 
-                        <div class="relative z-[2] flex min-h-[260px] flex-1 items-center justify-center overflow-hidden px-1 pt-14 min-[961px]:min-h-[320px] min-[961px]:px-3 min-[961px]:pt-16">
-                            @foreach ($heroSlides as $index => $slide)
-                                @php $model = $slide['model']; @endphp
-                                <img src="{{ $model->listImageUrl() }}"
-                                     alt="{{ $model->name }}"
-                                     data-promo-hero-slide
-                                     data-campaign-id="{{ $slide['promo']->id }}"
-                                     data-campaign="{{ $slide['promo']->title }}"
-                                     data-name="{{ $model->name }}"
-                                     data-discount="{{ $model->formattedDiscount() }}"
-                                     data-sale="{{ $model->formattedSalePrice() }}"
-                                     @class([
-                                         'absolute left-1/2 top-1/2 max-h-[280px] max-w-[96%] -translate-x-1/2 -translate-y-1/2 object-contain object-center drop-shadow-[0_28px_32px_rgba(0,0,0,0.45)] transition-opacity duration-700 min-[961px]:max-h-[400px] min-[961px]:max-w-full',
-                                         'z-[1] opacity-100' => $index === $heroStart,
-                                         'z-0 opacity-0' => $index !== $heroStart,
-                                     ])
-                                     loading="{{ $index === $heroStart ? 'eager' : 'lazy' }}">
-                            @endforeach
-                        </div>
+                                <span @class([
+                                          'inline-flex items-center gap-1.5 rounded-full border border-white/16 bg-black/30 px-3 py-1.5 text-[11px] font-semibold tabular-nums text-white/90 backdrop-blur-[6px]',
+                                          'hidden' => ! $heroPromo->ends_at,
+                                      ])
+                                      data-promo-hero-countdown
+                                      data-ends-at="{{ $heroPromo->ends_at?->toIso8601String() }}">
+                                    <span class="litus-live-dot h-[6px] w-[6px] shrink-0 rounded-full bg-[#3DDC84]" aria-hidden="true"></span>
+                                    <span data-promo-hero-countdown-text>Ends {{ $heroPromo->formattedValidUntil() }}</span>
+                                </span>
+                            </div>
 
-                        <div class="relative z-[10] shrink-0 bg-gradient-to-t from-[#050d1f] via-[#061029] to-[#061029]/75 px-6 pb-6 pt-3 min-[961px]:px-7 min-[961px]:pb-7 min-[961px]:pt-4">
-                            <span class="block truncate text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky"
-                                  data-promo-hero-campaign>{{ $heroPromo->title }}</span>
-
-                            <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
-                                <div class="min-w-0">
-                                    <p class="font-display text-[clamp(22px,2.4vw,30px)] font-extrabold leading-none tracking-[-0.03em]"
-                                       data-promo-hero-name>{{ $heroFirst['model']->name }}</p>
-                                    <p class="mt-1.5 text-[13px] font-semibold text-white/70">
-                                        From <span data-promo-hero-sale>{{ $heroFirst['model']->formattedSalePrice() }}</span>
-                                    </p>
-                                </div>
-                                <div class="text-right">
-                                    <span class="block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/55">You save</span>
-                                    <span class="font-display text-[clamp(22px,2.4vw,30px)] font-extrabold tracking-[-0.03em]"
-                                          data-promo-hero-saving>{{ $heroFirst['model']->formattedDiscount() }}</span>
+                            {{-- Bike stage (tilts toward the cursor) --}}
+                            <div class="relative z-[3] -mt-6 flex min-h-[230px] flex-1 [perspective:1000px] min-[961px]:min-h-[300px]"
+                                 data-promo-hero-stage>
+                                <div class="relative flex-1 transition-transform duration-300 ease-out [transform-style:preserve-3d]"
+                                     data-promo-hero-tilt>
+                                    @foreach ($heroSlides as $index => $slide)
+                                        @php $model = $slide['model']; $promo = $slide['promo']; @endphp
+                                        <div data-promo-hero-slide
+                                             data-campaign-id="{{ $promo->id }}"
+                                             data-campaign="{{ $promo->title }}"
+                                             data-badge="{{ $promo->badgeText() }}"
+                                             data-ends-at="{{ $promo->ends_at?->toIso8601String() }}"
+                                             data-ends-label="{{ $promo->formattedValidUntil() }}"
+                                             data-name="{{ $model->name }}"
+                                             data-sale="{{ $model->formattedSalePrice() }}"
+                                             data-original="{{ $model->formattedOriginalPrice() }}"
+                                             data-saving="{{ (int) round($model->discountAmount()) }}"
+                                             data-percent="{{ $heroPercent($model) }}"
+                                             data-url="{{ route('motorcycle.show', $model->slug) }}"
+                                             data-wa="https://wa.me/9607797442?text={{ urlencode('Hi LITUS, I am interested in the '.$model->name.' offer ('.$promo->title.').') }}"
+                                             aria-hidden="{{ $index === 0 ? 'false' : 'true' }}"
+                                             @class([
+                                                 'absolute inset-0 flex items-center justify-center px-6 transition-[opacity,transform] duration-700 ease-[cubic-bezier(.2,.8,.2,1)]',
+                                                 'opacity-100 translate-x-0 scale-100' => $index === 0,
+                                                 'pointer-events-none opacity-0 translate-x-10 scale-95' => $index !== 0,
+                                             ])>
+                                            <img src="{{ $model->listImageUrl() }}"
+                                                 alt="{{ $model->name }}"
+                                                 class="max-h-[250px] w-auto max-w-[92%] object-contain drop-shadow-[0_30px_34px_rgba(0,0,0,0.5)] [transform:translateZ(40px)] min-[961px]:max-h-[340px]"
+                                                 loading="{{ $index === 0 ? 'eager' : 'lazy' }}">
+                                        </div>
+                                    @endforeach
                                 </div>
                             </div>
 
-                            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/16 pt-3.5">
-                                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45"
-                                   data-promo-hero-meta>
-                                    {{ $heroModelTotal }} model{{ $heroModelTotal === 1 ? '' : 's' }} in this campaign
-                                </p>
+                            {{-- Info panel --}}
+                            <div class="relative z-[6] px-5 pb-5 min-[961px]:px-6 min-[961px]:pb-6">
+                                <span class="block truncate text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky"
+                                      data-promo-hero-campaign>{{ $heroPromo->title }}</span>
 
+                                <div class="mt-2 flex items-end justify-between gap-4">
+                                    <div class="min-w-0" aria-live="polite">
+                                        <p class="truncate font-display text-[clamp(22px,2.4vw,30px)] font-extrabold leading-none tracking-[-0.03em] transition-[opacity,transform] duration-300"
+                                           data-promo-hero-name>{{ $heroModel->name }}</p>
+                                        <p class="mt-2 flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold text-white/75">
+                                            <span data-promo-hero-sale>{{ $heroModel->formattedSalePrice() }}</span>
+                                            <s class="text-[12px] font-medium text-white/40" data-promo-hero-original>{{ $heroModel->formattedOriginalPrice() }}</s>
+                                        </p>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <span class="flex items-center justify-end gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/55">
+                                            You save
+                                            <span class="rounded-full bg-gradient-to-br from-[#fbbf24] to-[#f59e0b] px-1.5 py-0.5 text-[10px] font-extrabold tracking-normal text-[#1b1206]"
+                                                  data-promo-hero-percent>−{{ $heroPercent($heroModel) }}%</span>
+                                        </span>
+                                        <span class="mt-1 block font-display text-[clamp(24px,2.6vw,34px)] font-extrabold leading-none tracking-[-0.03em] tabular-nums"
+                                              data-promo-hero-saving>{{ $heroModel->formattedDiscount() }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 flex gap-2.5">
+                                    <a href="{{ route('motorcycle.show', $heroModel->slug) }}"
+                                       data-promo-hero-link
+                                       class="group/btn inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-litus-primary px-4 text-[13.5px] font-semibold text-white shadow-[0_8px_22px_rgba(18,87,214,0.4)] transition hover:-translate-y-0.5 hover:bg-litus-primary-hover">
+                                        View details
+                                        <x-litus-icon name="arrow-right" class="h-3.5 w-3.5 transition group-hover/btn:translate-x-0.5" />
+                                    </a>
+                                    <a href="https://wa.me/9607797442?text={{ urlencode('Hi LITUS, I am interested in the '.$heroModel->name.' offer ('.$heroPromo->title.').') }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       data-promo-hero-wa
+                                       class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-[1.5px] border-white/25 bg-white/[0.04] px-4 text-[13.5px] font-semibold text-white transition hover:-translate-y-0.5 hover:border-[#25D366] hover:bg-[#25D366]/10">
+                                        <x-litus-icon name="message-circle" class="h-4 w-4" />
+                                        <span class="max-[420px]:hidden">WhatsApp</span>
+                                    </a>
+                                </div>
+
+                                {{-- Thumbnails of this campaign's bikes, with autoplay progress --}}
                                 @if ($heroSlides->count() > 1)
-                                    <div class="flex gap-1.5">
+                                    <div class="mt-4 flex gap-2 overflow-x-auto border-t border-white/12 pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                                         data-promo-hero-thumbs>
                                         @foreach ($heroSlides as $index => $slide)
                                             <button type="button"
-                                                    data-promo-hero-dot="{{ $index }}"
+                                                    data-promo-hero-thumb="{{ $index }}"
                                                     aria-label="Show {{ $slide['model']->name }}"
                                                     @class([
-                                                        'h-1.5 rounded-full transition-all duration-300',
+                                                        'relative h-14 w-[76px] shrink-0 overflow-hidden rounded-xl border bg-white/[0.06] p-1.5 transition hover:border-white/50',
+                                                        'border-white/70 bg-white/[0.12]' => $index === 0,
+                                                        'border-white/12' => $index !== 0,
                                                         'hidden' => $slide['promo']->id !== $heroCampaignId,
-                                                        'w-5 bg-white' => $index === $heroStart,
-                                                        'w-1.5 bg-white/50' => $index !== $heroStart,
-                                                    ])></button>
+                                                    ])>
+                                                <img src="{{ $slide['model']->listImageUrl() }}" alt="" class="h-full w-full object-contain" loading="lazy">
+                                                <span class="absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
+                                                    <span class="block h-full w-0 bg-litus-sky" data-promo-hero-progress></span>
+                                                </span>
+                                            </button>
                                         @endforeach
                                     </div>
                                 @endif
                             </div>
                         </div>
-                    </div>
+
+                        {{-- Campaign switcher --}}
                         @if ($campaignCount > 1)
-                            <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[961px]:flex-wrap min-[961px]:justify-center"
-                                 role="tablist"
-                                 aria-label="Campaigns">
-                                @foreach ($campaigns as $promo)
-                                    @php $isActiveTab = $promo->id === $heroCampaignId; @endphp
-                                    <button type="button"
-                                            role="tab"
-                                            data-promo-hero-tab="{{ $promo->id }}"
-                                            data-title="{{ $promo->title }}"
-                                            data-count="{{ $promo->liveMotorcycles->count() }}"
-                                            aria-selected="{{ $isActiveTab ? 'true' : 'false' }}"
-                                            @class([
-                                                'shrink-0 rounded-full border px-4 py-2 text-[12.5px] font-semibold transition min-[961px]:text-[13.5px]',
-                                                'border-white bg-white text-litus-ink' => $isActiveTab,
-                                                'border-white/25 bg-white/10 text-white/85 hover:bg-white/20' => ! $isActiveTab,
-                                            ])>
-                                        {{ $promo->title }}
-                                    </button>
-                                @endforeach
+                            <div class="flex justify-center">
+                                <div class="flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/12 bg-white/[0.06] p-1 backdrop-blur-[8px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                                     role="tablist"
+                                     aria-label="Campaigns">
+                                    @foreach ($campaigns as $promo)
+                                        @php $isActiveTab = $promo->id === $heroCampaignId; @endphp
+                                        <button type="button"
+                                                role="tab"
+                                                data-promo-hero-tab="{{ $promo->id }}"
+                                                data-count="{{ $promo->liveMotorcycles->count() }}"
+                                                aria-selected="{{ $isActiveTab ? 'true' : 'false' }}"
+                                                tabindex="{{ $isActiveTab ? '0' : '-1' }}"
+                                                @class([
+                                                    'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-all duration-300',
+                                                    'bg-white text-litus-ink shadow-[0_6px_18px_rgba(0,0,0,.25)]' => $isActiveTab,
+                                                    'text-white/75 hover:bg-white/10 hover:text-white' => ! $isActiveTab,
+                                                ])>
+                                            {{ $promo->title }}
+                                            <span @class([
+                                                      'rounded-full px-1.5 py-px text-[10.5px] font-bold',
+                                                      'bg-litus-ink/10 text-litus-ink' => $isActiveTab,
+                                                      'bg-white/12 text-white/80' => ! $isActiveTab,
+                                                  ])
+                                                  data-promo-hero-tab-count>{{ $promo->liveMotorcycles->count() }}</span>
+                                        </button>
+                                    @endforeach
+                                </div>
                             </div>
                         @endif
                     </div>

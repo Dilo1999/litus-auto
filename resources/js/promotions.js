@@ -300,72 +300,234 @@ function initPromoCampaignSlider() {
     start();
 }
 
+/**
+ * Promotions hero: campaign tabs, bike slides with thumbnails + autoplay progress,
+ * live countdown, count-up saving, and a cursor tilt/spotlight on the card.
+ */
 function initPromoHeroSlider() {
     const page = document.querySelector('[data-promotions-page]');
-    const slider = page?.querySelector('[data-promo-hero-slider]');
-    if (!page || !slider) return;
+    const hero = page?.querySelector('[data-promo-hero]');
+    const card = hero?.querySelector('[data-promo-hero-slider]');
+    if (!hero || !card) return;
 
-    const slides = [...slider.querySelectorAll('[data-promo-hero-slide]')];
+    const slides = [...card.querySelectorAll('[data-promo-hero-slide]')];
     if (!slides.length) return;
 
-    const dots = [...slider.querySelectorAll('[data-promo-hero-dot]')];
-    const tabs = [...page.querySelectorAll('[data-promo-hero-tab]')];
-    const savingEl = slider.querySelector('[data-promo-hero-saving]');
-    const nameEl = slider.querySelector('[data-promo-hero-name]');
-    const saleEl = slider.querySelector('[data-promo-hero-sale]');
-    const campaignEl = slider.querySelector('[data-promo-hero-campaign]');
-    const metaEl = slider.querySelector('[data-promo-hero-meta]');
-    const intervalMs = Number(slider.dataset.interval) || 4200;
+    const $ = (sel) => card.querySelector(sel);
+    const thumbs = [...card.querySelectorAll('[data-promo-hero-thumb]')];
+    const tabs = [...hero.querySelectorAll('[data-promo-hero-tab]')];
+    const stage = $('[data-promo-hero-stage]');
+    const tilt = $('[data-promo-hero-tilt]');
+    const el = {
+        name: $('[data-promo-hero-name]'),
+        sale: $('[data-promo-hero-sale]'),
+        original: $('[data-promo-hero-original]'),
+        saving: $('[data-promo-hero-saving]'),
+        percent: $('[data-promo-hero-percent]'),
+        campaign: $('[data-promo-hero-campaign]'),
+        badge: $('[data-promo-hero-badge]'),
+        countdown: $('[data-promo-hero-countdown]'),
+        countdownText: $('[data-promo-hero-countdown-text]'),
+        link: $('[data-promo-hero-link]'),
+        wa: $('[data-promo-hero-wa]'),
+    };
 
-    // Indexes (into slides) of the campaign currently selected by the tabs.
+    const intervalMs = Number(card.dataset.interval) || 5000;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
     let pool = slides.map((_, i) => i);
     let activeIndex = 0;
+    let shownSaving = Number(slides[0].dataset.saving) || 0;
+
+    // ---------- Autoplay with a pausable progress bar ----------
     let timer = null;
+    let startedAt = 0;
+    let remaining = intervalMs;
+    let paused = false;
 
-    const show = (index) => {
-        activeIndex = index;
-        const slide = slides[activeIndex];
+    const progressOf = (index) => thumbs.find((t) => Number(t.dataset.promoHeroThumb) === index)
+        ?.querySelector('[data-promo-hero-progress]');
 
-        slides.forEach((item, i) => {
-            const isActive = i === activeIndex;
-            item.classList.toggle('opacity-100', isActive);
-            item.classList.toggle('opacity-0', !isActive);
-            item.classList.toggle('z-[1]', isActive);
-            item.classList.toggle('z-0', !isActive);
-        });
-
-        dots.forEach((dot) => {
-            const i = Number(dot.dataset.promoHeroDot);
-            const isActive = i === activeIndex;
-            dot.classList.toggle('hidden', !pool.includes(i));
-            dot.classList.toggle('w-5', isActive);
-            dot.classList.toggle('w-1.5', !isActive);
-            dot.classList.toggle('bg-white', isActive);
-            dot.classList.toggle('bg-white/50', !isActive);
-        });
-
-        if (savingEl && slide.dataset.discount) savingEl.textContent = slide.dataset.discount;
-        if (nameEl && slide.dataset.name) nameEl.textContent = slide.dataset.name;
-        if (saleEl && slide.dataset.sale) saleEl.textContent = slide.dataset.sale;
-        if (campaignEl && slide.dataset.campaign) campaignEl.textContent = slide.dataset.campaign;
+    const runProgress = (ms) => {
+        const bar = progressOf(activeIndex);
+        if (!bar) return;
+        bar.style.transition = `width ${ms}ms linear`;
+        bar.style.width = '100%';
     };
 
-    const next = () => {
-        const pos = pool.indexOf(activeIndex);
-        show(pool[(pos + 1) % pool.length]);
+    const resetProgress = () => {
+        thumbs.forEach((thumb) => {
+            const bar = thumb.querySelector('[data-promo-hero-progress]');
+            if (!bar) return;
+            bar.style.transition = 'none';
+            bar.style.width = '0';
+        });
     };
 
-    const stop = () => {
-        if (timer) {
-            window.clearInterval(timer);
-            timer = null;
+    const clearTimer = () => {
+        if (timer) window.clearTimeout(timer);
+        timer = null;
+    };
+
+    const schedule = (ms = intervalMs) => {
+        clearTimer();
+        if (pool.length < 2 || paused) return;
+        remaining = ms;
+        startedAt = performance.now();
+        // Next frame so the 0-width reset paints before the bar starts growing.
+        window.requestAnimationFrame(() => runProgress(ms));
+        timer = window.setTimeout(() => {
+            const pos = pool.indexOf(activeIndex);
+            show(pool[(pos + 1) % pool.length]);
+        }, ms);
+    };
+
+    const pause = () => {
+        if (paused) return;
+        paused = true;
+        if (!timer) return;
+        clearTimer();
+        remaining = Math.max(0, remaining - (performance.now() - startedAt));
+        const bar = progressOf(activeIndex);
+        if (bar) {
+            bar.style.width = getComputedStyle(bar).width;
+            bar.style.transition = 'none';
         }
     };
 
-    const start = () => {
-        stop();
-        if (pool.length < 2) return;
-        timer = window.setInterval(next, intervalMs);
+    const resume = () => {
+        if (!paused) return;
+        paused = false;
+        schedule(remaining || intervalMs);
+    };
+
+    // ---------- Text helpers ----------
+    const swapText = (node, text) => {
+        if (!node || node.textContent === text) return;
+        if (reduceMotion) {
+            node.textContent = text;
+            return;
+        }
+        node.classList.add('opacity-0', 'translate-y-1');
+        window.setTimeout(() => {
+            node.textContent = text;
+            node.classList.remove('opacity-0', 'translate-y-1');
+        }, 160);
+    };
+
+    let countFrame = null;
+    const countTo = (target) => {
+        if (!el.saving) return;
+        const format = (n) => `MVR ${Math.round(n).toLocaleString('en-US')}`;
+        window.cancelAnimationFrame(countFrame);
+        if (reduceMotion) {
+            shownSaving = target;
+            el.saving.textContent = format(target);
+            return;
+        }
+        const from = shownSaving;
+        const start = performance.now();
+        const step = (now) => {
+            const t = Math.min(1, (now - start) / 650);
+            const eased = 1 - Math.pow(1 - t, 3);
+            shownSaving = from + (target - from) * eased;
+            el.saving.textContent = format(shownSaving);
+            if (t < 1) countFrame = window.requestAnimationFrame(step);
+        };
+        countFrame = window.requestAnimationFrame(step);
+    };
+
+    // ---------- Countdown for the active campaign ----------
+    let endsAt = NaN;
+    let endsLabel = '';
+    const pad = (n) => String(n).padStart(2, '0');
+    const renderCountdown = () => {
+        if (!el.countdown || !el.countdownText) return;
+        el.countdown.classList.toggle('hidden', !Number.isFinite(endsAt) && !endsLabel);
+        if (!Number.isFinite(endsAt)) return;
+
+        const diff = endsAt - Date.now();
+        if (diff <= 0) {
+            el.countdownText.textContent = 'Ending now';
+            return;
+        }
+        const s = Math.floor(diff / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        el.countdownText.textContent = d > 0
+            ? `Ends in ${d}d ${pad(h)}h ${pad(m)}m`
+            : `Ends in ${pad(h)}:${pad(m)}:${pad(s % 60)}`;
+    };
+    window.setInterval(renderCountdown, 1000);
+
+    // ---------- Show a slide ----------
+    function show(index) {
+        activeIndex = index;
+        const slide = slides[index];
+        const data = slide.dataset;
+
+        slides.forEach((item, i) => {
+            const isActive = i === index;
+            item.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+            item.classList.toggle('opacity-100', isActive);
+            item.classList.toggle('translate-x-0', isActive);
+            item.classList.toggle('scale-100', isActive);
+            item.classList.toggle('opacity-0', !isActive);
+            item.classList.toggle('translate-x-10', !isActive);
+            item.classList.toggle('scale-95', !isActive);
+            item.classList.toggle('pointer-events-none', !isActive);
+        });
+
+        resetProgress();
+        thumbs.forEach((thumb) => {
+            const i = Number(thumb.dataset.promoHeroThumb);
+            const isActive = i === index;
+            thumb.classList.toggle('hidden', !pool.includes(i));
+            thumb.classList.toggle('border-white/70', isActive);
+            thumb.classList.toggle('bg-white/[0.12]', isActive);
+            thumb.classList.toggle('border-white/12', !isActive);
+            if (isActive) thumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+        });
+
+        swapText(el.name, data.name || '');
+        if (el.sale) el.sale.textContent = data.sale || '';
+        if (el.original) el.original.textContent = data.original || '';
+        if (el.percent) el.percent.textContent = `−${data.percent || 0}%`;
+        if (el.campaign) el.campaign.textContent = data.campaign || '';
+        if (el.badge) el.badge.textContent = data.badge || '';
+        if (el.link && data.url) el.link.href = data.url;
+        if (el.wa && data.wa) el.wa.href = data.wa;
+        countTo(Number(data.saving) || 0);
+
+        endsAt = Date.parse(data.endsAt || '');
+        endsLabel = data.endsLabel || '';
+        renderCountdown();
+
+        schedule();
+    }
+
+    // ---------- Campaign tabs ----------
+    const setTabUI = (campaignId) => {
+        tabs.forEach((tab) => {
+            const isActive = tab.dataset.promoHeroTab === campaignId;
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            tab.tabIndex = isActive ? 0 : -1;
+            tab.classList.toggle('bg-white', isActive);
+            tab.classList.toggle('text-litus-ink', isActive);
+            tab.classList.toggle('shadow-[0_6px_18px_rgba(0,0,0,.25)]', isActive);
+            tab.classList.toggle('text-white/75', !isActive);
+            tab.classList.toggle('hover:bg-white/10', !isActive);
+            tab.classList.toggle('hover:text-white', !isActive);
+
+            const count = tab.querySelector('[data-promo-hero-tab-count]');
+            if (!count) return;
+            count.classList.toggle('bg-litus-ink/10', isActive);
+            count.classList.toggle('text-litus-ink', isActive);
+            count.classList.toggle('bg-white/12', !isActive);
+            count.classList.toggle('text-white/80', !isActive);
+        });
     };
 
     const selectCampaign = (campaignId) => {
@@ -373,50 +535,61 @@ function initPromoHeroSlider() {
             .map((slide, i) => (slide.dataset.campaignId === campaignId ? i : -1))
             .filter((i) => i >= 0);
         if (!ids.length) return;
-
         pool = ids;
-
-        tabs.forEach((tab) => {
-            const isActive = tab.dataset.promoHeroTab === campaignId;
-            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
-            tab.classList.toggle('border-white', isActive);
-            tab.classList.toggle('bg-white', isActive);
-            tab.classList.toggle('text-litus-ink', isActive);
-            tab.classList.toggle('border-white/25', !isActive);
-            tab.classList.toggle('bg-white/10', !isActive);
-            tab.classList.toggle('text-white/85', !isActive);
-            tab.classList.toggle('hover:bg-white/20', !isActive);
-
-            if (isActive && metaEl) {
-                const n = Number(tab.dataset.count) || ids.length;
-                metaEl.textContent = `${n} model${n === 1 ? '' : 's'} in this campaign`;
-            }
-        });
-
+        setTabUI(campaignId);
         show(ids[0]);
-        start();
     };
 
-    dots.forEach((dot) => {
-        dot.addEventListener('click', () => {
-            const index = Number(dot.dataset.promoHeroDot);
-            if (!Number.isFinite(index) || !pool.includes(index)) return;
-            show(index);
-            start();
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => selectCampaign(tab.dataset.promoHeroTab || ''));
+        tab.addEventListener('keydown', (event) => {
+            const delta = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+            if (!delta) return;
+            event.preventDefault();
+            const nextTab = tabs[(i + delta + tabs.length) % tabs.length];
+            nextTab.focus();
+            selectCampaign(nextTab.dataset.promoHeroTab || '');
         });
     });
 
-    tabs.forEach((tab) => {
-        tab.addEventListener('click', () => selectCampaign(tab.dataset.promoHeroTab || ''));
+    thumbs.forEach((thumb) => {
+        thumb.addEventListener('click', () => {
+            const index = Number(thumb.dataset.promoHeroThumb);
+            if (Number.isFinite(index) && pool.includes(index) && index !== activeIndex) show(index);
+        });
     });
 
-    slider.addEventListener('mouseenter', stop);
-    slider.addEventListener('mouseleave', start);
+    // ---------- Pause on hover / focus; tilt + spotlight follow the cursor ----------
+    card.addEventListener('mouseenter', pause);
+    card.addEventListener('mouseleave', () => {
+        resume();
+        if (tilt) tilt.style.transform = '';
+    });
+    card.addEventListener('focusin', pause);
+    card.addEventListener('focusout', (event) => {
+        if (!card.contains(event.relatedTarget)) resume();
+    });
 
-    // Start on the tab the server marked active (Campaign of the Month), or play everything.
+    if (canHover && !reduceMotion) {
+        card.addEventListener('mousemove', (event) => {
+            const rect = card.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            card.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+            card.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+            if (tilt && stage?.contains(event.target)) {
+                tilt.style.transform = `rotateY(${((x - 0.5) * 12).toFixed(2)}deg) rotateX(${((0.5 - y) * 9).toFixed(2)}deg)`;
+            } else if (tilt) {
+                tilt.style.transform = '';
+            }
+        });
+    }
+
+    // Don't advance while the tab is hidden.
+    document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));
+
     const initialTab = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
-    const initialId = initialTab?.dataset.promoHeroTab || slides[0].dataset.campaignId || '';
-    selectCampaign(initialId);
+    selectCampaign(initialTab?.dataset.promoHeroTab || slides[0].dataset.campaignId || '');
 }
 
 function initPromotionsPage() {
