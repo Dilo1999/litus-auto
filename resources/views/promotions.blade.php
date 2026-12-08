@@ -73,8 +73,8 @@
              style="background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 76px 76px; mask-image: radial-gradient(700px 500px at 30% 30%, #000, transparent 78%);"></div>
 
         <div class="relative z-[3] litus-container py-[clamp(56px,7vw,96px)] pb-[clamp(48px,5.5vw,76px)] max-[960px]:pt-12 max-[960px]:pb-6">
-            <div class="grid items-stretch gap-10 max-[960px]:grid-cols-1 max-[960px]:gap-6 min-[961px]:min-h-[540px] min-[961px]:grid-cols-[1.06fr_0.94fr]">
-                <div class="flex flex-col justify-center max-[960px]:order-1">
+            <div class="grid items-stretch gap-10 max-[960px]:grid-cols-1 max-[960px]:gap-6 min-[961px]:min-h-[540px] min-[961px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">
+                <div class="flex min-w-0 flex-col justify-center max-[960px]:order-1">
                     <span class="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-white/16 bg-white/[0.08] px-3 py-1.5 text-[10.5px] font-semibold leading-snug min-[961px]:mb-4 min-[961px]:w-fit min-[961px]:gap-2.5 min-[961px]:px-4 min-[961px]:py-2 min-[961px]:text-[12.5px]">
                         <span class="litus-live-dot h-[6px] w-[6px] shrink-0 rounded-full bg-[#3DDC84] min-[961px]:h-[7px] min-[961px]:w-[7px]" aria-hidden="true"></span>
                         <span class="truncate">{{ $campaignCount }} live campaign{{ $campaignCount === 1 ? '' : 's' }} · {{ $count }} model{{ $count === 1 ? '' : 's' }} · {{ now()->format('j M Y') }}</span>
@@ -104,17 +104,17 @@
                             $endingSoon = $campaigns->filter(fn ($promo) => $promo->ends_at)->sortBy('ends_at')->first();
                         @endphp
                         <dl class="mt-8 hidden max-w-[560px] grid-cols-3 divide-x divide-white/12 rounded-2xl border border-white/12 bg-white/[0.04] backdrop-blur-[6px] min-[961px]:grid">
-                            <div class="px-4 py-3.5">
-                                <dt class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Biggest saving</dt>
-                                <dd class="mt-1 font-display text-[19px] font-extrabold tracking-[-0.02em] text-[#3DDC84]">{{ $stats['formattedMaxSave'] }}</dd>
+                            <div class="min-w-0 px-3.5 py-3.5 xl:px-4">
+                                <dt class="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Biggest saving</dt>
+                                <dd class="mt-1 whitespace-nowrap font-display text-[clamp(15px,1.4vw,19px)] font-extrabold tracking-[-0.02em] text-[#3DDC84]">{{ $stats['formattedMaxSave'] }}</dd>
                             </div>
-                            <div class="px-4 py-3.5">
-                                <dt class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Prices from</dt>
-                                <dd class="mt-1 font-display text-[19px] font-extrabold tracking-[-0.02em]">{{ $stats['formattedMinPrice'] }}</dd>
+                            <div class="min-w-0 px-3.5 py-3.5 xl:px-4">
+                                <dt class="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Prices from</dt>
+                                <dd class="mt-1 whitespace-nowrap font-display text-[clamp(15px,1.4vw,19px)] font-extrabold tracking-[-0.02em]">{{ $stats['formattedMinPrice'] }}</dd>
                             </div>
-                            <div class="px-4 py-3.5">
-                                <dt class="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Next to end</dt>
-                                <dd class="mt-1 font-display text-[19px] font-extrabold tracking-[-0.02em]">{{ $endingSoon?->ends_at?->format('j M') ?? 'Open' }}</dd>
+                            <div class="min-w-0 px-3.5 py-3.5 xl:px-4">
+                                <dt class="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Next to end</dt>
+                                <dd class="mt-1 whitespace-nowrap font-display text-[clamp(15px,1.4vw,19px)] font-extrabold tracking-[-0.02em]">{{ $endingSoon?->ends_at?->format('j M') ?? 'Open' }}</dd>
                             </div>
                         </dl>
                     @endif
@@ -135,7 +135,7 @@
                             : 0;
                     @endphp
 
-                    <div class="flex flex-col gap-4 max-[960px]:order-2" data-promo-hero>
+                    <div class="flex min-w-0 flex-col gap-4 max-[960px]:order-2" data-promo-hero>
                         <div class="group/hero relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-[24px] border border-white/14 shadow-[0_4px_10px_rgba(9,17,32,.08),0_34px_70px_rgba(9,17,32,.22)] min-[961px]:min-h-[560px]"
                              style="background: linear-gradient(155deg, #061029 0%, #0E2A64 48%, #1B49B8 100%); --mx: 65%; --my: 30%;"
                              data-promo-hero-slider
