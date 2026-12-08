@@ -9,6 +9,8 @@ class CreatePromotion extends CreateRecord
 {
     protected static string $resource = PromotionResource::class;
 
+    protected ?string $maxContentWidth = 'full';
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('edit', ['record' => $this->record]);

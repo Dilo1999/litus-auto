@@ -10,6 +10,8 @@ class EditPromotion extends EditRecord
 {
     protected static string $resource = PromotionResource::class;
 
+    protected ?string $maxContentWidth = 'full';
+
     protected function getActions(): array
     {
         return [

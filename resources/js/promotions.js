@@ -309,22 +309,21 @@ function initPromoHeroSlider() {
     if (!slides.length) return;
 
     const dots = [...slider.querySelectorAll('[data-promo-hero-dot]')];
+    const tabs = [...page.querySelectorAll('[data-promo-hero-tab]')];
     const savingEl = slider.querySelector('[data-promo-hero-saving]');
     const nameEl = slider.querySelector('[data-promo-hero-name]');
     const saleEl = slider.querySelector('[data-promo-hero-sale]');
     const campaignEl = slider.querySelector('[data-promo-hero-campaign]');
+    const metaEl = slider.querySelector('[data-promo-hero-meta]');
     const intervalMs = Number(slider.dataset.interval) || 4200;
 
+    // Indexes (into slides) of the campaign currently selected by the tabs.
+    let pool = slides.map((_, i) => i);
     let activeIndex = 0;
     let timer = null;
 
-    const readIndex = (value) => {
-        const index = Number(value);
-        return Number.isFinite(index) ? index : 0;
-    };
-
-    const setActive = (index) => {
-        activeIndex = ((index % slides.length) + slides.length) % slides.length;
+    const show = (index) => {
+        activeIndex = index;
         const slide = slides[activeIndex];
 
         slides.forEach((item, i) => {
@@ -335,36 +334,25 @@ function initPromoHeroSlider() {
             item.classList.toggle('z-0', !isActive);
         });
 
-        dots.forEach((dot, i) => {
+        dots.forEach((dot) => {
+            const i = Number(dot.dataset.promoHeroDot);
             const isActive = i === activeIndex;
+            dot.classList.toggle('hidden', !pool.includes(i));
             dot.classList.toggle('w-5', isActive);
             dot.classList.toggle('w-1.5', !isActive);
             dot.classList.toggle('bg-white', isActive);
             dot.classList.toggle('bg-white/50', !isActive);
         });
 
-        const name = slide.dataset.name || '';
-        const discount = slide.dataset.discount || '';
-        const sale = slide.dataset.sale || '';
-
-        if (savingEl && discount) {
-            savingEl.textContent = discount;
-        }
-        if (nameEl && name) {
-            nameEl.textContent = name;
-        }
-        if (saleEl && sale) {
-            saleEl.textContent = sale;
-        }
-        if (campaignEl && slide.dataset.campaign) {
-            campaignEl.textContent = slide.dataset.campaign;
-        }
+        if (savingEl && slide.dataset.discount) savingEl.textContent = slide.dataset.discount;
+        if (nameEl && slide.dataset.name) nameEl.textContent = slide.dataset.name;
+        if (saleEl && slide.dataset.sale) saleEl.textContent = slide.dataset.sale;
+        if (campaignEl && slide.dataset.campaign) campaignEl.textContent = slide.dataset.campaign;
     };
 
-    const start = () => {
-        stop();
-        if (slides.length < 2) return;
-        timer = window.setInterval(() => setActive(activeIndex + 1), intervalMs);
+    const next = () => {
+        const pos = pool.indexOf(activeIndex);
+        show(pool[(pos + 1) % pool.length]);
     };
 
     const stop = () => {
@@ -374,18 +362,61 @@ function initPromoHeroSlider() {
         }
     };
 
+    const start = () => {
+        stop();
+        if (pool.length < 2) return;
+        timer = window.setInterval(next, intervalMs);
+    };
+
+    const selectCampaign = (campaignId) => {
+        const ids = slides
+            .map((slide, i) => (slide.dataset.campaignId === campaignId ? i : -1))
+            .filter((i) => i >= 0);
+        if (!ids.length) return;
+
+        pool = ids;
+
+        tabs.forEach((tab) => {
+            const isActive = tab.dataset.promoHeroTab === campaignId;
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            tab.classList.toggle('border-white', isActive);
+            tab.classList.toggle('bg-white', isActive);
+            tab.classList.toggle('text-litus-ink', isActive);
+            tab.classList.toggle('border-white/25', !isActive);
+            tab.classList.toggle('bg-white/10', !isActive);
+            tab.classList.toggle('text-white/85', !isActive);
+            tab.classList.toggle('hover:bg-white/20', !isActive);
+
+            if (isActive && metaEl) {
+                const n = Number(tab.dataset.count) || ids.length;
+                metaEl.textContent = `${n} model${n === 1 ? '' : 's'} in this campaign`;
+            }
+        });
+
+        show(ids[0]);
+        start();
+    };
+
     dots.forEach((dot) => {
         dot.addEventListener('click', () => {
-            setActive(readIndex(dot.dataset.promoHeroDot));
+            const index = Number(dot.dataset.promoHeroDot);
+            if (!Number.isFinite(index) || !pool.includes(index)) return;
+            show(index);
             start();
         });
+    });
+
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => selectCampaign(tab.dataset.promoHeroTab || ''));
     });
 
     slider.addEventListener('mouseenter', stop);
     slider.addEventListener('mouseleave', start);
 
-    setActive(0);
-    start();
+    // Start on the tab the server marked active (Campaign of the Month), or play everything.
+    const initialTab = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+    const initialId = initialTab?.dataset.promoHeroTab || slides[0].dataset.campaignId || '';
+    selectCampaign(initialId);
 }
 
 function initPromotionsPage() {

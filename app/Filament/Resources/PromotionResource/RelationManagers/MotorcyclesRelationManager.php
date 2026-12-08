@@ -10,6 +10,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Resources\Table;
 use Filament\Tables;
 use Filament\Tables\Actions\AttachAction;
+use Filament\Tables\Columns\Layout\View;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -29,34 +30,21 @@ class MotorcyclesRelationManager extends RelationManager
     public static function table(Table $table): Table
     {
         return $table
+            // Card view (resources/views/filament/promotions/product-card.blade.php).
+            ->contentGrid([
+                'sm' => 2,
+                'md' => 3,
+                'xl' => 4,
+                '2xl' => 5,
+            ])
             ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('brand')
-                    ->sortable(),
-                TextColumn::make('original_price')
-                    ->label('Original')
-                    ->formatStateUsing(fn ($state) => 'MVR '.number_format((float) $state, 2))
-                    ->sortable(),
-                TextColumn::make('sale_price')
-                    ->label('Sale price')
-                    ->getStateUsing(fn (Motorcycle $record) => $record->pivot->sale_price ?? null)
-                    ->formatStateUsing(fn ($state) => $state === null ? '-' : 'MVR '.number_format((float) $state, 2)),
-                TextColumn::make('saving')
-                    ->label('Saving')
-                    ->getStateUsing(function (Motorcycle $record): string {
-                        $sale = (float) ($record->pivot->sale_price ?? 0);
-                        $save = max(0, (float) $record->original_price - $sale);
-
-                        return 'MVR '.number_format($save, 0);
-                    }),
-                TextColumn::make('offer_note')
-                    ->label('Offer note')
-                    ->getStateUsing(fn (Motorcycle $record) => $record->pivot->offer_note)
-                    ->limit(40)
-                    ->placeholder('—')
-                    ->toggleable(),
+                View::make('filament.promotions.product-card')
+                    // Not drawn by the card view; they power search and "Sort by".
+                    ->schema([
+                        TextColumn::make('name')->searchable()->sortable(),
+                        TextColumn::make('brand')->searchable()->sortable(),
+                        TextColumn::make('original_price')->label('Original price')->sortable(),
+                    ]),
             ])
             ->headerActions([
                 AttachAction::make()

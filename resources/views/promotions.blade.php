@@ -101,7 +101,19 @@
                 </div>
 
                 @if ($count > 0)
-                    <div class="relative flex min-h-[380px] h-full flex-col justify-end overflow-hidden rounded-[22px] border border-white/14 shadow-[0_4px_10px_rgba(9,17,32,.08),0_34px_70px_rgba(9,17,32,.16)] max-[960px]:order-2 min-[961px]:min-h-[540px]"
+                        @php
+                            // Slides grouped by campaign; the tabs switch which campaign's slides play.
+                            $heroSlides = $campaigns->flatMap(fn ($promo) => $promo->liveMotorcycles
+                                ->map(fn ($model) => ['model' => $model, 'promo' => $promo]))->values();
+                            // Open on the latest campaign (campaigns are sorted newest first).
+                            $heroCampaignId = $heroSlides->first()['promo']->id;
+                            $heroStart = max(0, (int) $heroSlides->search(fn ($slide) => $slide['promo']->id === $heroCampaignId));
+                            $heroFirst = $heroSlides[$heroStart];
+                            $heroPromo = $heroFirst['promo'];
+                            $heroModelTotal = $heroPromo->liveMotorcycles->count();
+                        @endphp
+                    <div class="flex flex-col gap-3 max-[960px]:order-2">
+                    <div class="relative flex min-h-[380px] flex-1 flex-col justify-end overflow-hidden rounded-[22px] border border-white/14 shadow-[0_4px_10px_rgba(9,17,32,.08),0_34px_70px_rgba(9,17,32,.16)] min-[961px]:min-h-[540px]"
                          style="background: linear-gradient(155deg, #061029 0%, #0E2A64 48%, #1B49B8 100%);"
                          data-promo-hero-slider
                          data-interval="4200">
@@ -110,64 +122,93 @@
                                 radial-gradient(480px 300px at 72% 20%, rgba(90,184,255,.36), transparent 62%),
                                 linear-gradient(180deg, rgba(6,16,41,.08) 0%, rgba(6,16,41,.35) 42%, rgba(6,16,41,.92) 100%);"></div>
 
+
+
                         <div class="relative z-[2] flex min-h-[260px] flex-1 items-center justify-center overflow-hidden px-1 pt-14 min-[961px]:min-h-[320px] min-[961px]:px-3 min-[961px]:pt-16">
-                            @foreach ($promotions as $index => $model)
+                            @foreach ($heroSlides as $index => $slide)
+                                @php $model = $slide['model']; @endphp
                                 <img src="{{ $model->listImageUrl() }}"
                                      alt="{{ $model->name }}"
                                      data-promo-hero-slide
-                                     data-campaign="{{ $model->activePromotion()?->title }}"
+                                     data-campaign-id="{{ $slide['promo']->id }}"
+                                     data-campaign="{{ $slide['promo']->title }}"
                                      data-name="{{ $model->name }}"
                                      data-discount="{{ $model->formattedDiscount() }}"
                                      data-sale="{{ $model->formattedSalePrice() }}"
                                      @class([
                                          'absolute left-1/2 top-1/2 max-h-[280px] max-w-[96%] -translate-x-1/2 -translate-y-1/2 object-contain object-center drop-shadow-[0_28px_32px_rgba(0,0,0,0.45)] transition-opacity duration-700 min-[961px]:max-h-[400px] min-[961px]:max-w-full',
-                                         'z-[1] opacity-100' => $index === 0,
-                                         'z-0 opacity-0' => $index !== 0,
+                                         'z-[1] opacity-100' => $index === $heroStart,
+                                         'z-0 opacity-0' => $index !== $heroStart,
                                      ])
-                                     loading="{{ $index === 0 ? 'eager' : 'lazy' }}">
+                                     loading="{{ $index === $heroStart ? 'eager' : 'lazy' }}">
                             @endforeach
                         </div>
 
                         <div class="relative z-[10] shrink-0 bg-gradient-to-t from-[#050d1f] via-[#061029] to-[#061029]/75 px-6 pb-6 pt-3 min-[961px]:px-7 min-[961px]:pb-7 min-[961px]:pt-4">
                             <span class="block truncate text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky"
-                                  data-promo-hero-campaign>{{ $promotions->first()?->activePromotion()?->title ?: 'Limited time campaign' }}</span>
+                                  data-promo-hero-campaign>{{ $heroPromo->title }}</span>
 
                             <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
                                 <div class="min-w-0">
                                     <p class="font-display text-[clamp(22px,2.4vw,30px)] font-extrabold leading-none tracking-[-0.03em]"
-                                       data-promo-hero-name>{{ $featured->name }}</p>
+                                       data-promo-hero-name>{{ $heroFirst['model']->name }}</p>
                                     <p class="mt-1.5 text-[13px] font-semibold text-white/70">
-                                        From <span data-promo-hero-sale>{{ $featured->formattedSalePrice() }}</span>
+                                        From <span data-promo-hero-sale>{{ $heroFirst['model']->formattedSalePrice() }}</span>
                                     </p>
                                 </div>
                                 <div class="text-right">
                                     <span class="block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/55">You save</span>
                                     <span class="font-display text-[clamp(22px,2.4vw,30px)] font-extrabold tracking-[-0.03em]"
-                                          data-promo-hero-saving>{{ $featured->formattedDiscount() }}</span>
+                                          data-promo-hero-saving>{{ $heroFirst['model']->formattedDiscount() }}</span>
                                 </div>
                             </div>
 
                             <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/16 pt-3.5">
-                                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
-                                    {{ $count }} model{{ $count === 1 ? '' : 's' }} · {{ $campaignCount }} campaign{{ $campaignCount === 1 ? '' : 's' }}
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45"
+                                   data-promo-hero-meta>
+                                    {{ $heroModelTotal }} model{{ $heroModelTotal === 1 ? '' : 's' }} in this campaign
                                 </p>
 
-                                @if ($count > 1)
+                                @if ($heroSlides->count() > 1)
                                     <div class="flex gap-1.5">
-                                        @foreach ($promotions as $index => $model)
+                                        @foreach ($heroSlides as $index => $slide)
                                             <button type="button"
                                                     data-promo-hero-dot="{{ $index }}"
-                                                    aria-label="Show {{ $model->name }}"
+                                                    aria-label="Show {{ $slide['model']->name }}"
                                                     @class([
                                                         'h-1.5 rounded-full transition-all duration-300',
-                                                        'w-5 bg-white' => $index === 0,
-                                                        'w-1.5 bg-white/50' => $index !== 0,
+                                                        'hidden' => $slide['promo']->id !== $heroCampaignId,
+                                                        'w-5 bg-white' => $index === $heroStart,
+                                                        'w-1.5 bg-white/50' => $index !== $heroStart,
                                                     ])></button>
                                         @endforeach
                                     </div>
                                 @endif
                             </div>
                         </div>
+                    </div>
+                        @if ($campaignCount > 1)
+                            <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[961px]:flex-wrap min-[961px]:justify-center"
+                                 role="tablist"
+                                 aria-label="Campaigns">
+                                @foreach ($campaigns as $promo)
+                                    @php $isActiveTab = $promo->id === $heroCampaignId; @endphp
+                                    <button type="button"
+                                            role="tab"
+                                            data-promo-hero-tab="{{ $promo->id }}"
+                                            data-title="{{ $promo->title }}"
+                                            data-count="{{ $promo->liveMotorcycles->count() }}"
+                                            aria-selected="{{ $isActiveTab ? 'true' : 'false' }}"
+                                            @class([
+                                                'shrink-0 rounded-full border px-4 py-2 text-[12.5px] font-semibold transition min-[961px]:text-[13.5px]',
+                                                'border-white bg-white text-litus-ink' => $isActiveTab,
+                                                'border-white/25 bg-white/10 text-white/85 hover:bg-white/20' => ! $isActiveTab,
+                                            ])>
+                                        {{ $promo->title }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 @else
                     <div class="relative flex min-h-[360px] h-full flex-col justify-end overflow-hidden rounded-[22px] border border-white/14 p-6 shadow-[0_4px_10px_rgba(9,17,32,.08),0_34px_70px_rgba(9,17,32,.16)] min-[961px]:p-7"

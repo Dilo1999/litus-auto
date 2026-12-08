@@ -714,3 +714,152 @@ input[type='radio'].text-primary-600 { color: var(--ad-accent); }
 @media (max-width: 479px) {
     .ad-upload-grid .filepond--item { width: calc(50% - 0.5em); }
 }
+
+/* ==========================================================================
+   Promotion > Products: motorcycle cards
+   (resources/views/filament/promotions/product-card.blade.php)
+   ========================================================================== */
+.rounded-xl.border:has(.ad-pcard) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-color: var(--ad-border) !important;
+    background: var(--ad-surface) !important;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.rounded-xl.border:has(.ad-pcard):hover {
+    transform: translateY(-2px);
+    border-color: var(--ad-accent) !important;
+    box-shadow: var(--ad-shadow-md, 0 8px 20px -6px rgba(0, 0, 0, .25));
+}
+/* Content fills the card so the action row sits at the bottom of every card. */
+.rounded-xl.border:has(.ad-pcard) > div { flex: 1; display: flex; flex-direction: column; }
+.rounded-xl.border:has(.ad-pcard) > div > .flex-1 { padding-top: 0 !important; }
+/* Checkbox sits on the image: give it a light backing so it stays visible. */
+.rounded-xl.border:has(.ad-pcard) .filament-tables-record-checkbox {
+    z-index: 2;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .85);
+}
+
+.ad-pcard { display: flex; flex-direction: column; height: 100%; }
+
+.ad-pcard-media {
+    position: relative;
+    margin: 0 -1rem;
+    aspect-ratio: 16 / 9;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background:
+        radial-gradient(70% 60% at 68% 22%, rgba(90, 184, 255, .35), transparent 70%),
+        linear-gradient(135deg, #122240, #0B47B0);
+}
+.ad-pcard-media img {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 9px rgba(0, 0, 0, .35));
+    transition: transform .3s ease;
+}
+.rounded-xl.border:has(.ad-pcard):hover .ad-pcard-media img { transform: scale(1.04); }
+
+.ad-pcard-chip,
+.ad-pcard-off {
+    position: absolute;
+    padding: .28rem .6rem;
+    border-radius: 999px;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    line-height: 1;
+}
+.ad-pcard-chip {
+    top: .6rem;
+    left: .6rem;
+    color: #fff;
+    background: rgba(0, 0, 0, .45);
+    backdrop-filter: blur(6px);
+}
+.ad-pcard-off {
+    bottom: .6rem;
+    right: .6rem;
+    color: #1b1206;
+    background: linear-gradient(160deg, #fbbf24, #f59e0b);
+    box-shadow: 0 6px 14px rgba(245, 158, 11, .35);
+    letter-spacing: .02em;
+    font-size: .72rem;
+}
+
+.ad-pcard-body { display: flex; flex-direction: column; gap: .6rem; padding-top: .75rem; flex: 1; }
+
+.ad-pcard-name {
+    font-size: .95rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.3;
+    color: var(--ad-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ad-pcard-label {
+    display: block;
+    margin-bottom: .15rem;
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ad-muted);
+}
+
+.ad-pcard-prices {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.ad-pcard-sale {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1;
+    color: var(--ad-text);
+    white-space: nowrap;
+}
+.ad-pcard-was { text-align: right; }
+.ad-pcard-was s { font-size: .8rem; font-weight: 500; color: var(--ad-muted); white-space: nowrap; }
+
+.ad-pcard-save {
+    padding: .35rem .6rem;
+    border-radius: .5rem;
+    font-size: .75rem;
+    color: var(--ad-success, #059669);
+    background: var(--ad-success-soft, rgba(5, 150, 105, .1));
+}
+.ad-pcard-save b { font-weight: 800; }
+.ad-pcard-save.is-warn {
+    color: var(--ad-warning, #b45309);
+    background: var(--ad-warning-soft, rgba(245, 158, 11, .14));
+    line-height: 1.45;
+}
+
+.ad-pcard-note {
+    margin-top: auto;
+    padding-top: .6rem;
+    border-top: 1px dashed var(--ad-border);
+}
+.ad-pcard-note p {
+    font-size: .78rem;
+    line-height: 1.45;
+    color: var(--ad-text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.ad-pcard-note.is-empty p { color: var(--ad-muted); font-style: italic; }
+
+/* Compact action row ("Edit product" / "Remove") */
+.rounded-xl.border:has(.ad-pcard) .filament-link { font-size: .78rem; }

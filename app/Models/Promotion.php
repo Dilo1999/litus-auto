@@ -62,7 +62,7 @@ class Promotion extends Model
 
     /**
      * Group motorcycles (with their active promotion loaded) into their live
-     * promotions, ordered like the admin list. Each promotion gets a
+     * promotions, latest campaign first. Each promotion gets a
      * `liveMotorcycles` relation, biggest saving first.
      *
      * @param  Collection<int, Motorcycle>  $motorcycles
@@ -81,10 +81,10 @@ class Promotion extends Model
 
                 return $promotion;
             })
-            ->sortBy([
-                ['is_featured', 'desc'],
-                ['sort_order', 'asc'],
-                ['id', 'desc'],
+            // Latest campaign first.
+            ->sortByDesc(fn (Promotion $promotion) => [
+                optional($promotion->starts_at ?? $promotion->created_at)->getTimestamp() ?? 0,
+                $promotion->id,
             ])
             ->values();
     }
