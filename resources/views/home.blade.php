@@ -4,6 +4,7 @@
 
 @section('content')
 @php
+    $showProductPrices = \App\Models\SiteSetting::showProductPrices();
     $promoMotorcycles = $promoMotorcycles ?? collect();
     $promoCampaigns = $promoCampaigns ?? collect();
     $topRides = $topRides ?? [];
@@ -206,7 +207,7 @@
                     <span class="litus-eyebrow">Ongoing Promotions</span>
                     <h2 class="font-display text-[clamp(26px,3.4vw,40px)] font-bold tracking-[-0.028em] text-litus-text">Live campaigns, with <span class="litus-text-gradient-blue">real end dates</span></h2>
                     <p class="mt-4 text-[clamp(16.5px,1.5vw,19px)] leading-[1.66] text-litus-text-2">
-                        Each campaign covers selected motorcycles. Open one to see the model details and the price of each.
+                        Each campaign covers selected motorcycles. {{ $showProductPrices ? 'Open one to see the model details and the price of each.' : 'Open one to see the models and offer details.' }}
                     </p>
                 </div>
                 <a href="{{ route('promotions') }}"

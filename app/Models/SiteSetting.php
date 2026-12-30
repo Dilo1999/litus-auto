@@ -10,10 +10,12 @@ class SiteSetting extends Model
 {
     protected $fillable = [
         'maintenance_enabled',
+        'show_product_prices',
     ];
 
     protected $casts = [
         'maintenance_enabled' => 'boolean',
+        'show_product_prices' => 'boolean',
     ];
 
     public static function tableExists(): bool
@@ -58,6 +60,22 @@ class SiteSetting extends Model
         ]);
 
         $setting->update(['maintenance_enabled' => $enabled]);
+
+        Cache::forget('site_settings.instance');
+    }
+
+    public static function showProductPrices(): bool
+    {
+        try {
+            return static::instance()->show_product_prices ?? true;
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
+    public static function setShowProductPrices(bool $show): void
+    {
+        static::instance()->update(['show_product_prices' => $show]);
 
         Cache::forget('site_settings.instance');
     }

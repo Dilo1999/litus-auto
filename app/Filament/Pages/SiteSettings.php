@@ -7,6 +7,7 @@ use App\Models\User;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class SiteSettings extends Page
 {
@@ -24,6 +25,8 @@ class SiteSettings extends Page
 
     public bool $maintenanceEnabled = false;
 
+    public bool $showProductPrices = true;
+
     public static function canAccess(): bool
     {
         $user = Auth::user();
@@ -39,6 +42,31 @@ class SiteSettings extends Page
     public function mount(): void
     {
         $this->maintenanceEnabled = SiteSetting::maintenanceEnabled();
+        $this->showProductPrices = SiteSetting::showProductPrices();
+    }
+
+    public function updatedShowProductPrices(bool $value): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        if (! Schema::hasColumn('site_settings', 'show_product_prices')) {
+            $this->showProductPrices = true;
+
+            Notification::make()
+                ->title('Database setup required')
+                ->body('Run php artisan migrate to enable product price settings.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        SiteSetting::setShowProductPrices($value);
+
+        Notification::make()
+            ->title($value ? 'Product prices are visible' : 'Product prices are hidden')
+            ->success()
+            ->send();
     }
 
     public function updatedMaintenanceEnabled(bool $value): void

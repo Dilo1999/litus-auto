@@ -1,4 +1,5 @@
 @php
+    $showProductPrices = \App\Models\SiteSetting::showProductPrices();
     $terms = \App\Support\IjaraPlans::termsFor();
     $card = 'rounded-3xl border border-[#d6e1ee] bg-white/95 p-5 shadow-[0_18px_50px_rgba(33,72,120,.08),0_2px_8px_rgba(33,72,120,.03)] sm:p-[25px]';
     $stepHead = 'mb-5 flex items-start justify-between gap-4 max-[520px]:flex-col max-[520px]:gap-3';
@@ -90,10 +91,12 @@
                                 @endforeach
                             </div>
 
-                            <div class="mt-5 rounded-2xl bg-gradient-to-br from-[#f5f9ff] to-[#eef5ff] p-[18px]">
-                                <span class="mb-1 block text-[12px] text-[#647590]">Vehicle price</span>
-                                <b class="block font-display text-[clamp(24px,2.6vw,30px)] font-extrabold leading-tight tracking-[-0.025em] text-litus-ink min-h-[1.25em]" data-ijara-vehicle-price></b>
-                            </div>
+                            @if ($showProductPrices)
+                                <div class="mt-5 rounded-2xl bg-gradient-to-br from-[#f5f9ff] to-[#eef5ff] p-[18px]">
+                                    <span class="mb-1 block text-[12px] text-[#647590]">Vehicle price</span>
+                                    <b class="block font-display text-[clamp(24px,2.6vw,30px)] font-extrabold leading-tight tracking-[-0.025em] text-litus-ink min-h-[1.25em]" data-ijara-vehicle-price></b>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -231,14 +234,16 @@
                         </div>
                     </dl>
 
-                    <div class="mt-3.5 flex items-center gap-3.5 rounded-2xl bg-gradient-to-br from-[#f0f6ff] to-[#e5f0ff] p-[18px]">
-                        <x-litus-icon name="coins" class="h-9 w-9 shrink-0 text-litus-primary" />
-                        <div class="min-w-0 flex-1">
-                            <strong class="block text-[14.5px] font-bold text-litus-primary">Total amount</strong>
-                            <small class="mt-0.5 block text-[11px] leading-snug text-[#6d7c94]">(Down payment + All monthly payments)</small>
+                    @if ($showProductPrices)
+                        <div class="mt-3.5 flex items-center gap-3.5 rounded-2xl bg-gradient-to-br from-[#f0f6ff] to-[#e5f0ff] p-[18px]">
+                            <x-litus-icon name="coins" class="h-9 w-9 shrink-0 text-litus-primary" />
+                            <div class="min-w-0 flex-1">
+                                <strong class="block text-[14.5px] font-bold text-litus-primary">Total amount</strong>
+                                <small class="mt-0.5 block text-[11px] leading-snug text-[#6d7c94]">(Down payment + All monthly payments)</small>
+                            </div>
+                            <b class="whitespace-nowrap text-right font-display text-[clamp(22px,2.3vw,28px)] font-extrabold text-litus-primary data-[pending=true]:text-[14px] data-[pending=true]:font-bold" data-ijara-total data-pending="true">To be confirmed</b>
                         </div>
-                        <b class="whitespace-nowrap text-right font-display text-[clamp(22px,2.3vw,28px)] font-extrabold text-litus-primary data-[pending=true]:text-[14px] data-[pending=true]:font-bold" data-ijara-total data-pending="true">To be confirmed</b>
-                    </div>
+                    @endif
 
                     <a href="#" target="_blank" rel="noopener noreferrer" data-ijara-continue aria-disabled="true"
                        class="mt-5 flex h-[58px] w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-litus-primary to-[#1768ea] text-[15.5px] font-bold text-white shadow-[0_8px_18px_rgba(18,87,214,.24)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(18,87,214,.3)] aria-disabled:pointer-events-none aria-disabled:opacity-40 aria-disabled:shadow-none">

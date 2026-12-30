@@ -17,6 +17,7 @@
 ])
 
 @php
+    $showProductPrices = \App\Models\SiteSetting::showProductPrices();
     $exploreHref = $exploreHref ?? route('motorcycle.show', $slug);
     $showSale = $hasPromotion && $salePrice;
 @endphp
@@ -43,7 +44,7 @@
             {{ $cc !== '-' ? $cc : '' }}{{ $cc !== '-' && $capacity !== '-' ? ' · ' : '' }}{{ $capacity !== '-' ? 'Tank '.$capacity : '' }}
         </p>
 
-        @if ($price)
+        @if ($showProductPrices && $price)
             <div class="flex flex-wrap items-baseline gap-[11px]">
                 <span class="font-display text-[20px] font-bold tracking-[-0.03em] text-litus-text sm:text-[25px]">{{ $price }}</span>
             </div>

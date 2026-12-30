@@ -1,7 +1,7 @@
 @props(['motorcycle'])
 
 @php
-    $price = (float) $motorcycle->original_price;
+    $showProductPrices = \App\Models\SiteSetting::showProductPrices();
     $monthly = \App\Support\IjaraRates::startingMonthly($motorcycle);
     $category = $motorcycle->category ?: 'Model';
 @endphp
@@ -12,7 +12,7 @@
      data-category="{{ $category }}"
      data-name="{{ $motorcycle->name }}"
      data-cc="{{ (int) preg_replace('/\D+/', '', (string) ($motorcycle->engineCapacity() ?? '0')) }}"
-     data-price="{{ $price }}"
+     data-price="{{ (float) $motorcycle->original_price }}"
      data-promotion="0"
      data-popular="{{ $motorcycle->is_top_selling ? '1' : '0' }}"
      data-sort="{{ (int) $motorcycle->sort_order }}"
@@ -46,9 +46,11 @@
             @endif
         </p>
 
-        <div class="flex flex-wrap items-baseline gap-[11px]">
-            <span class="font-display text-[25px] font-bold tracking-[-0.03em] text-litus-text max-md:text-[20px]">{{ $motorcycle->formattedOriginalPrice() }}</span>
-        </div>
+        @if ($showProductPrices)
+            <div class="flex flex-wrap items-baseline gap-[11px]">
+                <span class="font-display text-[25px] font-bold tracking-[-0.03em] text-litus-text max-md:text-[20px]">{{ $motorcycle->formattedOriginalPrice() }}</span>
+            </div>
+        @endif
 
         @if ($monthly)
             <div class="mt-[11px] flex items-start gap-2 rounded-lg bg-[#E6F6F3] px-2.5 py-2 text-[11.5px] font-semibold leading-snug text-litus-teal sm:items-center sm:px-3 sm:py-2.5 sm:text-[13px]">

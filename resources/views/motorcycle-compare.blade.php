@@ -4,6 +4,7 @@
 
 @section('content')
 @php
+    $showProductPrices = \App\Models\SiteSetting::showProductPrices();
     $slugs = $selected->pluck('slug')->all();
     $slots = [$selected->get(0), $selected->get(1)];
     $both = $selected->count() > 1;
@@ -62,7 +63,7 @@
                     <span class="h-1.5 w-1.5 rounded-full bg-litus-sky"></span> Vehicle Comparison
                 </span>
                 <h1 class="font-display text-[clamp(22px,3vw,32px)] font-bold leading-[1.1] tracking-[-0.032em]">Find the right ride, side by side</h1>
-                <p class="mt-1.5 text-[13.5px] leading-[1.55] text-white/65 sm:text-[14.5px]">Pick two models to compare price and specifications at a glance.</p>
+                <p class="mt-1.5 text-[13.5px] leading-[1.55] text-white/65 sm:text-[14.5px]">Pick two models to compare {{ $showProductPrices ? 'price and ' : '' }}specifications at a glance.</p>
             </div>
 
             <div class="mx-auto grid max-w-[980px] grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-4 lg:gap-5">
@@ -97,12 +98,14 @@
                             @if ($m)
                                 <span class="block text-[11px] font-bold uppercase tracking-[0.16em] text-litus-sky">{{ trim(($m->brand ? $m->brand.' · ' : '').($m->category ?: 'Motorcycle')) }}</span>
                                 <h2 class="mt-0.5 font-display text-[clamp(16px,1.7vw,20px)] font-bold leading-tight tracking-[-0.02em]">{{ $m->name }}</h2>
-                                <div class="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0">
-                                    <span class="font-display text-[clamp(15px,1.5vw,18px)] font-extrabold">{{ $priceOf($m) }}</span>
-                                    @if ($m->hasPromotion() && $m->discountAmount() > 0)
-                                        <span class="text-[13px] text-white/50 line-through">{{ $m->formattedOriginalPrice() }}</span>
-                                    @endif
-                                </div>
+                                @if ($showProductPrices)
+                                    <div class="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0">
+                                        <span class="font-display text-[clamp(15px,1.5vw,18px)] font-extrabold">{{ $priceOf($m) }}</span>
+                                        @if ($m->hasPromotion() && $m->discountAmount() > 0)
+                                            <span class="text-[13px] text-white/50 line-through">{{ $m->formattedOriginalPrice() }}</span>
+                                        @endif
+                                    </div>
+                                @endif
                             @else
                                 <span class="block text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Slot {{ $i + 1 }}</span>
                                 <h2 class="mt-0.5 font-display text-[clamp(16px,1.7vw,20px)] font-bold leading-tight tracking-[-0.02em] text-white/60">Choose a model</h2>
@@ -152,7 +155,9 @@
                                 <img src="{{ $m->listImageUrl() }}" alt="" class="hidden h-10 w-14 shrink-0 object-contain sm:block">
                                 <div class="min-w-0">
                                     <div class="truncate text-[13px] font-bold text-litus-text sm:text-[14px]">{{ $m->name }}</div>
-                                    <div class="text-[12px] font-semibold text-litus-primary">{{ $priceOf($m) }}</div>
+                                    @if ($showProductPrices)
+                                        <div class="text-[12px] font-semibold text-litus-primary">{{ $priceOf($m) }}</div>
+                                    @endif
                                 </div>
                             @else
                                 <span class="text-[13px] text-litus-text-2">Add a model</span>
@@ -173,7 +178,7 @@
                         <x-litus-icon name="bike" class="h-7 w-7" />
                     </span>
                     <h3 class="font-display text-[20px] font-bold text-litus-text">Nothing to compare yet</h3>
-                    <p class="mt-2 text-[14.5px] leading-relaxed text-litus-text-2">Choose a motorcycle above to see its price and full specification here.</p>
+                    <p class="mt-2 text-[14.5px] leading-relaxed text-litus-text-2">Choose a motorcycle above to see its {{ $showProductPrices ? 'price and ' : '' }}full specification here.</p>
                 </div>
             @else
                 <div class="mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
@@ -206,31 +211,33 @@
                     @endforeach
                 </div>
 
-                {{-- Price card --}}
-                <div class="mb-4 overflow-hidden rounded-2xl border border-litus-line bg-white shadow-[0_2px_10px_rgba(7,19,43,0.04)]">
-                    <div class="grid grid-cols-2 items-start gap-x-3 px-4 py-5 sm:grid-cols-[1fr_1.4fr_1.4fr] sm:gap-x-6 sm:px-6">
-                        <div class="col-span-2 mb-2 flex items-center gap-3 sm:col-span-1 sm:mb-0">
-                            <span class="grid h-9 w-9 place-items-center rounded-[10px] bg-litus-paper-3 text-litus-primary"><x-litus-icon name="credit-card" class="h-[18px] w-[18px]" /></span>
-                            <span class="text-[14px] font-bold uppercase tracking-wide text-litus-text">Price</span>
-                        </div>
-                        @foreach ($slots as $m)
-                            <div class="min-w-0">
-                                @if ($m)
-                                    @if ($m->hasPromotion() && $m->discountAmount() > 0)
-                                        <span class="block text-[12px] text-litus-text-2 line-through">{{ $m->formattedOriginalPrice() }}</span>
-                                    @endif
-                                    <div class="font-display text-[clamp(18px,2.4vw,26px)] font-extrabold tracking-[-0.02em] text-litus-text">{{ $priceOf($m) }}</div>
-                                    <a href="{{ route('motorcycle.show', $m->slug) }}#enquire"
-                                       class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-litus-primary px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-litus-primary-hover">
-                                        Enquire <x-litus-icon name="arrow-right" class="h-3 w-3" />
-                                    </a>
-                                @else
-                                    <span class="text-litus-text-2">—</span>
-                                @endif
+                @if ($showProductPrices)
+                    {{-- Price card --}}
+                    <div class="mb-4 overflow-hidden rounded-2xl border border-litus-line bg-white shadow-[0_2px_10px_rgba(7,19,43,0.04)]">
+                        <div class="grid grid-cols-2 items-start gap-x-3 px-4 py-5 sm:grid-cols-[1fr_1.4fr_1.4fr] sm:gap-x-6 sm:px-6">
+                            <div class="col-span-2 mb-2 flex items-center gap-3 sm:col-span-1 sm:mb-0">
+                                <span class="grid h-9 w-9 place-items-center rounded-[10px] bg-litus-paper-3 text-litus-primary"><x-litus-icon name="credit-card" class="h-[18px] w-[18px]" /></span>
+                                <span class="text-[14px] font-bold uppercase tracking-wide text-litus-text">Price</span>
                             </div>
-                        @endforeach
+                            @foreach ($slots as $m)
+                                <div class="min-w-0">
+                                    @if ($m)
+                                        @if ($m->hasPromotion() && $m->discountAmount() > 0)
+                                            <span class="block text-[12px] text-litus-text-2 line-through">{{ $m->formattedOriginalPrice() }}</span>
+                                        @endif
+                                        <div class="font-display text-[clamp(18px,2.4vw,26px)] font-extrabold tracking-[-0.02em] text-litus-text">{{ $priceOf($m) }}</div>
+                                        <a href="{{ route('motorcycle.show', $m->slug) }}#enquire"
+                                           class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-litus-primary px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-litus-primary-hover">
+                                            Enquire <x-litus-icon name="arrow-right" class="h-3 w-3" />
+                                        </a>
+                                    @else
+                                        <span class="text-litus-text-2">—</span>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
+                @endif
 
                 {{-- Category accordions --}}
                 <div class="space-y-4">
@@ -285,7 +292,9 @@
                         <div class="flex items-center justify-between gap-4 rounded-2xl bg-litus-ink p-5 text-white">
                             <div class="min-w-0">
                                 <div class="truncate font-display text-[17px] font-bold">{{ $m->name }}</div>
-                                <div class="text-[13px] text-litus-sky">{{ $priceOf($m) }}</div>
+                                @if ($showProductPrices)
+                                    <div class="text-[13px] text-litus-sky">{{ $priceOf($m) }}</div>
+                                @endif
                             </div>
                             <a href="{{ route('motorcycle.show', $m->slug) }}#enquire"
                                class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-litus-primary px-5 py-3 text-[13.5px] font-semibold text-white transition hover:-translate-y-0.5 hover:bg-litus-primary-hover">

@@ -4,6 +4,7 @@
 
 @section('content')
 @php
+    $showProductPrices = \App\Models\SiteSetting::showProductPrices();
     $promotions = $promotions ?? collect();
     $brands = $brands ?? collect();
     $featured = $featured ?? null;
@@ -84,7 +85,7 @@
                         Real offers.<br class="max-[960px]:hidden"> Real savings. <span class="text-litus-sky">Right now.</span>
                     </h1>
                     <p class="mt-3 max-w-[540px] text-[14px] leading-[1.62] text-white/[0.72] min-[961px]:mt-4 min-[961px]:text-[clamp(16px,1.4vw,18px)] min-[961px]:leading-[1.66]">
-                        Every live campaign from LITUS in one place. Open a model to see the campaign price, how much you save, and how to reserve it.
+                        Every live campaign from LITUS in one place. {{ $showProductPrices ? 'Open a model to see the campaign price, how much you save, and how to reserve it.' : 'Open a model to see the offer details and how to reserve it.' }}
                     </p>
 
                     <div class="litus-cta-row mt-6 hidden min-[961px]:flex">
@@ -103,15 +104,17 @@
                         @php
                             $endingSoon = $campaigns->filter(fn ($promo) => $promo->ends_at)->sortBy('ends_at')->first();
                         @endphp
-                        <dl class="mt-8 hidden max-w-[560px] grid-cols-3 divide-x divide-white/12 rounded-2xl border border-white/12 bg-white/[0.04] backdrop-blur-[6px] min-[961px]:grid">
+                        <dl class="mt-8 hidden max-w-[560px] {{ $showProductPrices ? 'grid-cols-3' : 'grid-cols-2' }} divide-x divide-white/12 rounded-2xl border border-white/12 bg-white/[0.04] backdrop-blur-[6px] min-[961px]:grid">
                             <div class="min-w-0 px-3.5 py-3.5 xl:px-4">
                                 <dt class="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Biggest saving</dt>
                                 <dd class="mt-1 whitespace-nowrap font-display text-[clamp(15px,1.4vw,19px)] font-extrabold tracking-[-0.02em] text-[#3DDC84]">{{ $stats['formattedMaxSave'] }}</dd>
                             </div>
-                            <div class="min-w-0 px-3.5 py-3.5 xl:px-4">
-                                <dt class="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Prices from</dt>
-                                <dd class="mt-1 whitespace-nowrap font-display text-[clamp(15px,1.4vw,19px)] font-extrabold tracking-[-0.02em]">{{ $stats['formattedMinPrice'] }}</dd>
-                            </div>
+                            @if ($showProductPrices)
+                                <div class="min-w-0 px-3.5 py-3.5 xl:px-4">
+                                    <dt class="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Prices from</dt>
+                                    <dd class="mt-1 whitespace-nowrap font-display text-[clamp(15px,1.4vw,19px)] font-extrabold tracking-[-0.02em]">{{ $stats['formattedMinPrice'] }}</dd>
+                                </div>
+                            @endif
                             <div class="min-w-0 px-3.5 py-3.5 xl:px-4">
                                 <dt class="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.1em] text-white/50">Next to end</dt>
                                 <dd class="mt-1 whitespace-nowrap font-display text-[clamp(15px,1.4vw,19px)] font-extrabold tracking-[-0.02em]">{{ $endingSoon?->ends_at?->format('j M') ?? 'Open' }}</dd>
@@ -177,8 +180,10 @@
                                              data-ends-at="{{ $promo->ends_at?->toIso8601String() }}"
                                              data-ends-label="{{ $promo->formattedValidUntil() }}"
                                              data-name="{{ $model->name }}"
-                                             data-sale="{{ $model->formattedSalePrice() }}"
-                                             data-original="{{ $model->formattedOriginalPrice() }}"
+                                             @if ($showProductPrices)
+                                                 data-sale="{{ $model->formattedSalePrice() }}"
+                                                 data-original="{{ $model->formattedOriginalPrice() }}"
+                                             @endif
                                              data-saving="{{ (int) round($model->discountAmount()) }}"
                                              data-percent="{{ $heroPercent($model) }}"
                                              data-url="{{ route('motorcycle.show', $model->slug) }}"
@@ -207,10 +212,12 @@
                                     <div class="min-w-0" aria-live="polite">
                                         <p class="truncate font-display text-[clamp(22px,2.4vw,30px)] font-extrabold leading-none tracking-[-0.03em] transition-[opacity,transform] duration-300"
                                            data-promo-hero-name>{{ $heroModel->name }}</p>
-                                        <p class="mt-2 flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold text-white/75">
-                                            <span data-promo-hero-sale>{{ $heroModel->formattedSalePrice() }}</span>
-                                            <s class="text-[12px] font-medium text-white/40" data-promo-hero-original>{{ $heroModel->formattedOriginalPrice() }}</s>
-                                        </p>
+                                        @if ($showProductPrices)
+                                            <p class="mt-2 flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold text-white/75">
+                                                <span data-promo-hero-sale>{{ $heroModel->formattedSalePrice() }}</span>
+                                                <s class="text-[12px] font-medium text-white/40" data-promo-hero-original>{{ $heroModel->formattedOriginalPrice() }}</s>
+                                            </p>
+                                        @endif
                                     </div>
                                     <div class="shrink-0 text-right">
                                         <span class="flex items-center justify-end gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/55">
@@ -396,7 +403,9 @@
                         <div class="flex justify-between gap-4 py-3.5"><span class="text-litus-text-2">Live campaigns</span><b class="text-litus-text">{{ $stats['campaignCount'] }}</b></div>
                         <div class="flex justify-between gap-4 py-3.5"><span class="text-litus-text-2">Motorcycles on offer</span><b class="text-litus-text">{{ $count }}</b></div>
                         <div class="flex justify-between gap-4 py-3.5"><span class="text-litus-text-2">Biggest saving</span><b class="text-litus-green">{{ $stats['formattedMaxSave'] }}</b></div>
-                        <div class="flex justify-between gap-4 py-3.5"><span class="text-litus-text-2">Campaign prices from</span><b class="text-litus-text">{{ $stats['formattedMinPrice'] }}</b></div>
+                        @if ($showProductPrices)
+                            <div class="flex justify-between gap-4 py-3.5"><span class="text-litus-text-2">Campaign prices from</span><b class="text-litus-text">{{ $stats['formattedMinPrice'] }}</b></div>
+                        @endif
                         <div class="flex justify-between gap-4 py-3.5"><span class="text-litus-text-2">Ijara eligible</span><b class="text-litus-text">Most models</b></div>
                     </div>
                     <a href="#offers"
@@ -464,7 +473,7 @@
                                             data-name="{{ $model->name }}"
                                             data-note="{{ $model->offerNote() }}"
                                             data-discount="{{ $model->formattedDiscount() }}"
-                                            data-sale="{{ $model->formattedSalePrice() }}"
+                                            @if ($showProductPrices) data-sale="{{ $model->formattedSalePrice() }}" @endif
                                             title="{{ $model->name }}"
                                             class="w-[calc((100%-1rem)/3)] shrink-0 snap-start truncate rounded-lg px-2.5 py-2 text-center text-[12px] font-semibold transition {{ $index === 0 ? 'bg-white text-litus-ink' : 'bg-white/12 text-white/88 hover:bg-white/20' }}">
                                         {{ $model->name }}
@@ -483,7 +492,10 @@
                         </div>
 
                         <p class="mt-2.5 text-[15px] font-semibold text-litus-sky">
-                            {{ $campaignModelCount }} motorcycle{{ $campaignModelCount === 1 ? '' : 's' }} included · campaign prices from {{ $stats['formattedCampaignMinPrice'] }}
+                            {{ $campaignModelCount }} motorcycle{{ $campaignModelCount === 1 ? '' : 's' }} included
+                            @if ($showProductPrices)
+                                · campaign prices from {{ $stats['formattedCampaignMinPrice'] }}
+                            @endif
                         </p>
 
                         @if ($campaignEnds)
@@ -540,7 +552,7 @@
                                      data-name="{{ $model->name }}"
                                      data-note="{{ $model->offerNote() }}"
                                      data-discount="{{ $model->formattedDiscount() }}"
-                                     data-sale="{{ $model->formattedSalePrice() }}"
+                                     @if ($showProductPrices) data-sale="{{ $model->formattedSalePrice() }}" @endif
                                      @class([
                                          'absolute left-1/2 top-1/2 max-h-[280px] max-w-[96%] -translate-x-1/2 -translate-y-1/2 object-contain object-center drop-shadow-[0_28px_30px_rgba(0,0,0,0.45)] transition-opacity duration-700 max-[940px]:max-h-[240px] min-[941px]:max-h-[420px] min-[941px]:max-w-full',
                                          'z-[1] opacity-100' => $index === 0,
@@ -565,9 +577,11 @@
                             </div>
 
                             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/16 pt-3.5">
-                                <p class="text-[13px] font-semibold text-white/80">
-                                    From <span data-promo-campaign-poster-sale>{{ $featured->formattedSalePrice() }}</span>
-                                </p>
+                                @if ($showProductPrices)
+                                    <p class="text-[13px] font-semibold text-white/80">
+                                        From <span data-promo-campaign-poster-sale>{{ $featured->formattedSalePrice() }}</span>
+                                    </p>
+                                @endif
 
                                 @if ($campaignModelCount > 1)
                                     <div class="flex gap-1.5">
@@ -602,7 +616,7 @@
                 <span class="mb-3 block text-[11.5px] font-bold uppercase tracking-[0.19em] text-litus-primary sm:mb-3.5">All Live Campaigns</span>
                 <h2 class="font-display text-[clamp(22px,5.5vw,40px)] font-bold tracking-[-0.028em] text-litus-text">Find the campaign that fits you</h2>
                 <p class="mt-3 text-[15px] leading-[1.66] text-litus-text-2 sm:mt-4 sm:text-[clamp(16.5px,1.5vw,19px)]">
-                    Filter by campaign or brand, or sort by saving. Each card shows its campaign, the campaign price and how much you save.
+                    {{ $showProductPrices ? 'Filter by campaign or brand, or sort by saving. Each card shows its campaign, the campaign price and how much you save.' : 'Filter by campaign or brand, or sort by saving. Each card shows its campaign and how much you save.' }}
                 </p>
             </div>
         </div>
